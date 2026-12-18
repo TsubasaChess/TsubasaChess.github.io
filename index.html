@@ -186,8 +186,10 @@ function translateMove(text, previousSquare) {
   };
 }
 
+
 function translateGame() {
   const input = document.getElementById("input").value;
+
   if (!input.trim()) {
     alert("Please paste a Japanese KIF game record first.");
     return;
@@ -197,7 +199,6 @@ function translateGame() {
   const result = [];
   let previousSquare = null;
   let moveCount = 0;
-  let movesStarted = false;
 
   result.push("SHOGI GAME RECORD");
   result.push("=================");
@@ -207,26 +208,34 @@ function translateGame() {
     const line = original.trim();
     if (!line) continue;
 
+    // Recognize only known header labels.
     const headerMatch = line.match(/^([^：:]+)[：:]\s*(.*)$/);
-    if (!movesStarted && headerMatch && !/^\d+$/.test(headerMatch[1])) {
+
+    if (headerMatch) {
       const key = headerMatch[1].trim();
       const value = headerMatch[2].trim();
-      const label = headers[key];
-      if (label) {
-        result.push(label + ": " + translateHeaderValue(key, value));
+
+      if (headers[key]) {
+        result.push(headers[key] + ": " + translateHeaderValue(key, value));
+        continue;
       }
-      continue;
     }
 
+    // Ignore KIF column headings and separators.
+    if (line.startsWith("手数----")) continue;
+
+    // Recognize move lines.
     const moveMatch = line.match(/^(\d+)\s+(.+)$/);
     if (!moveMatch) continue;
 
-    movesStarted = true;
     const ply = Number(moveMatch[1]);
     let moveText = moveMatch[2].trim();
 
     let time = "";
-    const timeMatch = moveText.match(/\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/);
+    const timeMatch = moveText.match(
+      /\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/
+    );
+
     if (timeMatch) {
       time = timeMatch[1];
       moveText = moveText.slice(0, timeMatch.index).trim();
@@ -241,8 +250,10 @@ function translateGame() {
       ? moveNumber + ". "
       : moveNumber + "... ";
 
-    result.push(prefix + translated.move +
-      (time ? "    [" + time + "]" : ""));
+    result.push(
+      prefix + translated.move +
+      (time ? "    [" + time + "]" : "")
+    );
   }
 
   if (moveCount === 0) {
@@ -253,8 +264,10 @@ function translateGame() {
 
   result.push("");
   result.push("Total plies: " + moveCount);
+
   document.getElementById("output").value = result.join("\n");
 }
+  
 
 function clearAll() {
   document.getElementById("input").value = "";
