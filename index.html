@@ -53,6 +53,8 @@ textarea {
     font-size: 14px;
     line-height: 1.6;
     resize: vertical;
+    white-space: pre;
+    overflow-x: auto;
 }
 
 button {
@@ -79,17 +81,33 @@ button:hover {
     background: #4b5563;
 }
 
-.footer {
-    text-align: center;
-    color: #6b7280;
-    margin-top: 35px;
-    font-size: 13px;
+.clock-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 20px 2px;
+    color: #d1d5db;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.clock-option input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
 }
 
 .status {
     color: #9ca3af;
     font-size: 13px;
     margin: 0 0 12px;
+}
+
+.footer {
+    text-align: center;
+    color: #6b7280;
+    margin-top: 35px;
+    font-size: 13px;
 }
 </style>
 </head>
@@ -108,6 +126,11 @@ button:hover {
 
 <button onclick="translateGame()">Translate to English</button>
 <button class="copy-button" onclick="copyTranslation()">Copy translation</button>
+
+<label class="clock-option">
+    <input type="checkbox" id="includeClock">
+    Include clock times
+</label>
 
 <h2>English translation</h2>
 <p class="status" id="status">Ready to translate.</p>
@@ -244,9 +267,7 @@ function translateMove(original, previousSquare) {
     }
 
     // Remove source-square information, e.g. (69).
-    // Also removes direction information in parentheses.
     text = text.replace(/\([^)]*\)/g, "");
-
     text = text.replace(/\s+/g, "");
 
     // Identify destination square.
@@ -263,7 +284,9 @@ function translateMove(original, previousSquare) {
             };
         }
     } else {
-        const coordinate = rest.match(/^([1-9１-９])([一二三四五六七八九])/);
+        const coordinate = rest.match(
+            /^([1-9１-９])([一二三四五六七八九])/
+        );
 
         if (!coordinate) {
             return {
@@ -279,14 +302,12 @@ function translateMove(original, previousSquare) {
         rest = rest.substring(coordinate[0].length);
     }
 
-    // Find the piece name.
+    // Find piece name, preferring longer names.
     let piece = null;
-    let pieceKey = null;
 
     for (const key of pieceKeys) {
         if (rest.startsWith(key)) {
             piece = pieceNames[key];
-            pieceKey = key;
             rest = rest.substring(key.length);
             break;
         }
@@ -299,7 +320,7 @@ function translateMove(original, previousSquare) {
         };
     }
 
-    // Handle promotion suffix.
+    // Handle promotion and non-promotion.
     let promoted = false;
 
     if (rest.startsWith("不成")) {
@@ -316,17 +337,14 @@ function translateMove(original, previousSquare) {
         piece = "+" + piece;
     }
 
-    let notation;
-
-    if (isDrop) {
-        notation = piece + "*" + square;
-    } else {
-        notation = piece + "-" + square;
-    }
+    const notation = isDrop
+        ? piece + "*" + square
+        : piece + "-" + square;
 
     return {
         move: notation,
-        square: square
+        square: square,
+        special: false
     };
 }
 
@@ -336,9 +354,13 @@ function translateGame() {
     const output = document.getElementById("output");
     const status = document.getElementById("status");
 
+    const includeClock =
+        document.getElementById("includeClock").checked;
+
     if (!input.trim()) {
         output.value = "";
-        status.textContent = "Please paste a Japanese KIF record first.";
+        status.textContent =
+            "Please paste a Japanese KIF record first.";
         return;
     }
 
@@ -397,7 +419,10 @@ function translateGame() {
             moveText = moveText.substring(0, timeMatch.index).trim();
         }
 
-        const translated = translateMove(moveText, previousSquare);
+        const translated = translateMove(
+            moveText,
+            previousSquare
+        );
 
         if (!translated.special) {
             previousSquare = translated.square;
@@ -427,6 +452,12 @@ function translateGame() {
 
             entry.ending = side + ": " + translated.move;
 
+            if (isSente) {
+                entry.sente = translated.move;
+            } else {
+                entry.gote = translated.move;
+            }
+
         } else if (isSente) {
 
             entry.sente = translated.move;
@@ -441,7 +472,8 @@ function translateGame() {
     }
 
     if (moves.size === 0) {
-        output.value = "No moves found. Please check the KIF format.";
+        output.value =
+            "No moves found. Please check the KIF format.";
         status.textContent = "Translation failed.";
         return;
     }
@@ -455,23 +487,31 @@ function translateGame() {
     result.push(...headerLines);
     result.push("");
 
+    // Fixed-width columns.
+    // Gote always starts at the same position.
+    const numberWidth = 5;
+    const senteWidth = includeClock ? 29 : 18;
+
     for (const [number, entry] of moves) {
 
-        let line = number + ". ";
+        let sente = entry.sente || "—";
+        let gote = entry.gote || "—";
 
-        line += entry.sente || "—";
+        if (includeClock) {
 
-        if (entry.senteTime) {
-            line += " [" + entry.senteTime + "]";
+            if (entry.senteTime) {
+                sente += " [" + entry.senteTime + "]";
+            }
+
+            if (entry.goteTime) {
+                gote += " [" + entry.goteTime + "]";
+            }
         }
 
-        line += "    ";
+        const numberText = (number + ".").padEnd(numberWidth);
+        const senteText = sente.padEnd(senteWidth);
 
-        line += entry.gote || "—";
-
-        if (entry.goteTime) {
-            line += " [" + entry.goteTime + "]";
-        }
+        let line = numberText + senteText + gote;
 
         if (entry.ending) {
             line += "    " + entry.ending;
@@ -491,28 +531,29 @@ function translateGame() {
     output.value = result.join("\n");
 
     status.textContent =
-        "Translation complete. " + moveCount + " moves translated.";
+        "Translation complete. " +
+        moveCount + " plies translated.";
 }
 
 function copyTranslation() {
 
     const output = document.getElementById("output");
+    const status = document.getElementById("status");
 
     if (!output.value) {
-        document.getElementById("status").textContent =
-            "Nothing to copy.";
+        status.textContent = "Nothing to copy.";
         return;
     }
 
     navigator.clipboard.writeText(output.value)
         .then(() => {
-            document.getElementById("status").textContent =
+            status.textContent =
                 "Translation copied to clipboard.";
         })
         .catch(() => {
             output.select();
             document.execCommand("copy");
-            document.getElementById("status").textContent =
+            status.textContent =
                 "Translation copied to clipboard.";
         });
 }
