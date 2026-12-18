@@ -4,560 +4,796 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shogi Translator</title>
-
+<title>Shogi Translator | TsubasaChess</title>
 <style>
-* {
-    box-sizing: border-box;
+:root {
+  --bg: #101827;
+  --panel: #1b293b;
+  --text: #edf2f7;
+  --muted: #a8b5c5;
+  --accent: #e6a84b;
+  --border: #35465b;
 }
-
+* { box-sizing: border-box; }
 body {
-    margin: 0;
-    padding: 30px 16px;
-    background: #111827;
-    color: #e5e7eb;
-    font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 32px 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
 }
-
-.container {
-    max-width: 950px;
-    margin: auto;
+main { max-width: 1050px; margin: auto; }
+header { text-align: center; margin-bottom: 30px; }
+h1 { font-size: 36px; margin: 0; color: var(--accent); }
+.subtitle { color: var(--muted); margin-top: 5px; }
+h2 { font-size: 19px; margin: 0 0 12px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 20px;
 }
-
-h1 {
-    text-align: center;
-    font-size: 32px;
-    margin-bottom: 8px;
-}
-
-.subtitle {
-    text-align: center;
-    color: #9ca3af;
-    margin-bottom: 30px;
-}
-
-h2 {
-    font-size: 19px;
-    margin-bottom: 10px;
-}
-
 textarea {
-    width: 100%;
-    min-height: 260px;
-    padding: 15px;
-    border: 1px solid #374151;
-    border-radius: 8px;
-    background: #1f2937;
-    color: #f9fafb;
-    font-family: Consolas, monospace;
-    font-size: 14px;
-    line-height: 1.6;
-    resize: vertical;
-    white-space: pre;
-    overflow-x: auto;
+  width: 100%;
+  min-height: 280px;
+  resize: vertical;
+  padding: 15px;
+  background: #101827;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: 14px/1.6 Consolas, monospace;
 }
-
+#output { min-height: 320px; white-space: pre; overflow-wrap: normal; }
+#sfenOutput {
+  min-height: 75px;
+  white-space: pre;
+  overflow-wrap: normal;
+}
 button {
-    border: 0;
-    border-radius: 7px;
-    padding: 12px 20px;
-    margin: 12px 8px 20px 0;
-    background: #2563eb;
-    color: white;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
+  background: var(--accent);
+  color: #17202d;
+  border: 0;
+  border-radius: 7px;
+  padding: 11px 20px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 10px 8px 0 0;
 }
-
-button:hover {
-    background: #1d4ed8;
+button:hover { filter: brightness(1.1); }
+button.secondary {
+  background: #35465b;
+  color: white;
 }
-
-.copy-button {
-    background: #374151;
+.note { color: var(--muted); font-size: 13px; }
+.option-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
 }
-
-.copy-button:hover {
-    background: #4b5563;
+.option-row label { color: var(--muted); font-size: 14px; }
+input[type="number"] {
+  width: 110px;
+  padding: 10px;
+  background: #101827;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 16px;
 }
-
-.clock-option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 20px 2px;
-    color: #d1d5db;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.clock-option input {
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
-}
-
+input[type="checkbox"] { accent-color: var(--accent); }
 .status {
-    color: #9ca3af;
-    font-size: 13px;
-    margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 10px;
+  min-height: 20px;
 }
-
-.footer {
-    text-align: center;
-    color: #6b7280;
-    margin-top: 35px;
-    font-size: 13px;
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 15px;
+}
+@media (max-width: 600px) {
+  body { padding: 18px 10px; }
+  .panel { padding: 15px; }
+  h1 { font-size: 29px; }
+  textarea { font-size: 12px; }
 }
 </style>
 </head>
-
 <body>
-<div class="container">
+<main>
 
-<h1>Shogi Translator</h1>
-<p class="subtitle">Translate Japanese Shogi Wars KIF records into English notation.</p>
+<header>
+  <h1>Shogi Translator</h1>
+  <div class="subtitle">Japanese KIF notation → English Shogi notation</div>
+  <div class="note">A tool by TsubasaChess</div>
+</header>
 
-<h2>Japanese KIF input</h2>
+<section class="panel">
+  <h2>Japanese KIF notation</h2>
+  <textarea id="input" placeholder="Paste your Japanese Shogi Wars KIF game record here..."></textarea>
 
-<textarea id="input" placeholder="Paste your Japanese Shogi Wars KIF record here..."></textarea>
+  <div class="option-row">
+    <label>
+      <input type="checkbox" id="includeClock">
+      Include clock times
+    </label>
+  </div>
 
-<br>
+  <div>
+    <button onclick="translateGame()">Translate to English</button>
+    <button class="secondary" onclick="clearAll()">Clear</button>
+  </div>
+</section>
 
-<button onclick="translateGame()">Translate to English</button>
-<button class="copy-button" onclick="copyTranslation()">Copy translation</button>
+<section class="panel">
+  <h2>English translation</h2>
+  <textarea id="output" readonly placeholder="Your English translation will appear here..."></textarea>
+  <button onclick="copyOutput()">Copy translation</button>
+</section>
 
-<label class="clock-option">
-    <input type="checkbox" id="includeClock">
-    Include clock times
-</label>
+<section class="panel">
+  <h2>SFEN Generator</h2>
+  <div class="note">
+    Generate an SFEN position from the Japanese KIF record above.
+    The move number follows Japanese KIF numbering (plies).
+  </div>
 
-<h2>English translation</h2>
-<p class="status" id="status">Ready to translate.</p>
+  <div class="option-row">
+    <label for="moveNumber">Move:</label>
+    <input type="number" id="moveNumber" min="0" step="1" value="23">
+    <button onclick="generateSFEN()">Generate SFEN</button>
+  </div>
 
-<textarea id="output" placeholder="Your English translation will appear here..." readonly></textarea>
+  <textarea id="sfenOutput" readonly placeholder="Generated SFEN will appear here..."></textarea>
 
-<div class="footer">TsubasaChess</div>
+  <button onclick="copySFEN()">Copy SFEN</button>
+  <div id="sfenStatus" class="status"></div>
+</section>
 
-</div>
+<footer>
+  Shogi Translator · TsubasaChess · Free online tool
+</footer>
+
+</main>
 
 <script>
+const files = {
+  "１":"1","２":"2","３":"3","４":"4","５":"5",
+  "６":"6","７":"7","８":"8","９":"9"
+};
+
+const ranks = {
+  "一":"a","二":"b","三":"c","四":"d","五":"e",
+  "六":"f","七":"g","八":"h","九":"i"
+};
+
+const pieces = {
+  "玉":"K", "王":"K",
+  "飛":"R", "龍":"+R", "竜":"+R",
+  "角":"B", "馬":"+B",
+  "金":"G",
+  "銀":"S", "成銀":"+S", "全":"+S",
+  "桂":"N", "成桂":"+N", "圭":"+N",
+  "香":"L", "成香":"+L", "杏":"+L",
+  "歩":"P", "成歩":"+P", "と":"+P"
+};
 
 const headers = {
-    "開始日時": "Start time",
-    "終了日時": "End time",
-    "場所": "Platform",
-    "持ち時間": "Time control",
-    "手合割": "Handicap",
-    "初期局面": "Initial position",
-    "先手": "Sente",
-    "先手段級": "Sente rank",
-    "後手": "Gote",
-    "後手段級": "Gote rank"
+  "開始日時":"Start time",
+  "終了日時":"End time",
+  "場所":"Platform",
+  "持ち時間":"Time control",
+  "手合割":"Handicap",
+  "初期局面":"Initial position",
+  "先手":"Sente",
+  "先手段級":"Sente rank",
+  "後手":"Gote",
+  "後手段級":"Gote rank"
 };
 
-const pieceNames = {
-    "成銀": "+S",
-    "成桂": "+N",
-    "成香": "+L",
-    "成歩": "+P",
-    "成角": "+B",
-    "成飛": "+R",
-
-    "龍": "+R",
-    "竜": "+R",
-    "馬": "+B",
-    "全": "+S",
-    "圭": "+N",
-    "杏": "+L",
-    "と": "+P",
-
-    "玉": "K",
-    "王": "K",
-    "飛": "R",
-    "角": "B",
-    "金": "G",
-    "銀": "S",
-    "桂": "N",
-    "香": "L",
-    "歩": "P"
+const specialMoves = {
+  "投了":"Resignation",
+  "詰み":"Checkmate",
+  "千日手":"Repetition draw",
+  "持将棋":"Impasse draw",
+  "切れ負け":"Loss on time",
+  "中断":"Game interrupted",
+  "反則負け":"Loss by illegal move",
+  "反則勝ち":"Win by illegal move",
+  "入玉勝ち":"Win by entering the king",
+  "不戦勝":"Win by default",
+  "不戦敗":"Loss by default"
 };
-
-const pieceKeys = Object.keys(pieceNames)
-    .sort((a, b) => b.length - a.length);
-
-const fullWidthDigits = {
-    "０": "0", "１": "1", "２": "2",
-    "３": "3", "４": "4", "５": "5",
-    "６": "6", "７": "7", "８": "8",
-    "９": "9"
-};
-
-const rankLetters = {
-    "一": "a",
-    "二": "b",
-    "三": "c",
-    "四": "d",
-    "五": "e",
-    "六": "f",
-    "七": "g",
-    "八": "h",
-    "九": "i"
-};
-
-function normalizeDigits(text) {
-    return text.replace(/[０-９]/g, c => fullWidthDigits[c]);
-}
 
 function translateHeaderValue(key, value) {
+  if (key === "場所" && value === "将棋ウォーズ") return "Shogi Wars";
+  if (key === "手合割" && value === "平手") return "Even game";
+  if (key === "初期局面" && value === "通常") return "Standard position";
 
-    if (key === "場所" && value === "将棋ウォーズ") {
-        return "Shogi Wars";
-    }
+  if (key === "持ち時間" && value.includes("切れ負け")) {
+    return value.replace("分切れ負け", "-minute sudden-death");
+  }
 
-    if (key === "手合割" && value === "平手") {
-        return "Even game";
-    }
-
-    if (key === "初期局面" && value === "通常") {
-        return "Standard position";
-    }
-
-    if (key === "持ち時間") {
-        return value.replace(
-            /分切れ負け/g,
-            "-minute sudden-death"
-        );
-    }
-
-    if (key === "先手段級" || key === "後手段級") {
-        return value
-            .replace(/([０-９0-9]+)級/g, "$1-kyu")
-            .replace(/([０-９0-9]+)段/g, "$1-dan")
-            .replace(/女流/g, "Women's ");
-    }
-
-    return value;
+  return value
+    .replace(/(\d+)級/g, "$1-kyu")
+    .replace(/(\d+)段/g, "$1-dan");
 }
 
-function translateMove(original, previousSquare) {
+function cleanMoveText(text) {
+  return text
+    .replace(/\(\s*\d+:\d+\/\d+:\d+:\d+\s*\)\s*$/, "")
+    .trim()
+    .replace(/\s+/g, "");
+}
 
-    let text = original.trim();
+/*
+  Parse one KIF move.
+  Returns:
+  - normal move: destination, source, piece, promotion
+  - drop: destination, piece, drop=true
+  - special move: special=true
+*/
+function parseKifMove(original, previousSquare) {
+  let text = cleanMoveText(original);
 
-    const specialMoves = {
-        "投了": "Resignation",
-        "中断": "Game interrupted",
-        "千日手": "Sennichite (repetition draw)",
-        "持将棋": "Jishogi (impasse draw)",
-        "詰み": "Checkmate",
-        "切れ負け": "Loss on time",
-        "反則負け": "Loss by illegal move",
-        "反則勝ち": "Win by illegal move",
-        "入玉勝ち": "Win by entering king",
-        "不戦勝": "Win by default",
-        "不戦敗": "Loss by default"
-    };
-
-    if (specialMoves[text]) {
-        return {
-            move: specialMoves[text],
-            square: previousSquare,
-            special: true
-        };
-    }
-
-    // Remove source-square information, e.g. (69).
-    text = text.replace(/\([^)]*\)/g, "");
-    text = text.replace(/\s+/g, "");
-
-    // Identify destination square.
-    let square = previousSquare;
-    let rest = text;
-
-    if (rest.startsWith("同")) {
-        rest = rest.substring(1);
-
-        if (!previousSquare) {
-            return {
-                move: "Unrecognized move: " + original,
-                square: previousSquare
-            };
-        }
-    } else {
-        const coordinate = rest.match(
-            /^([1-9１-９])([一二三四五六七八九])/
-        );
-
-        if (!coordinate) {
-            return {
-                move: "Unrecognized move: " + original,
-                square: previousSquare
-            };
-        }
-
-        const file = normalizeDigits(coordinate[1]);
-        const rank = rankLetters[coordinate[2]];
-
-        square = file + rank;
-        rest = rest.substring(coordinate[0].length);
-    }
-
-    // Find piece name, preferring longer names.
-    let piece = null;
-
-    for (const key of pieceKeys) {
-        if (rest.startsWith(key)) {
-            piece = pieceNames[key];
-            rest = rest.substring(key.length);
-            break;
-        }
-    }
-
-    if (!piece) {
-        return {
-            move: "Unrecognized piece: " + original,
-            square: square
-        };
-    }
-
-    // Handle promotion and non-promotion.
-    let promoted = false;
-
-    if (rest.startsWith("不成")) {
-        rest = rest.substring(2);
-    } else if (rest.startsWith("成")) {
-        promoted = true;
-        rest = rest.substring(1);
-    }
-
-    // Handle drops.
-    const isDrop = rest.includes("打");
-
-    if (promoted && !piece.startsWith("+")) {
-        piece = "+" + piece;
-    }
-
-    const notation = isDrop
-        ? piece + "*" + square
-        : piece + "-" + square;
-
+  if (specialMoves[text]) {
     return {
-        move: notation,
-        square: square,
-        special: false
+      special: true,
+      move: specialMoves[text],
+      square: previousSquare
     };
+  }
+
+  const sourceMatch = text.match(/\((\d)(\d)\)/);
+  const source = sourceMatch
+    ? { x: Number(sourceMatch[1]), y: Number(sourceMatch[2]) }
+    : null;
+
+  if (sourceMatch) {
+    text = text.replace(sourceMatch[0], "");
+  }
+
+  // Remove common direction annotations.
+  text = text.replace(/[右左直寄引上行]/g, "");
+
+  let destination;
+
+  if (text.startsWith("同")) {
+    if (!previousSquare) {
+      throw new Error("Cannot resolve 同 because the previous destination is unknown.");
+    }
+    destination = { x: previousSquare.x, y: previousSquare.y };
+    text = text.slice(1);
+  } else {
+    const normalized = text.replace(/[１-９]/g, c => files[c]);
+
+    const file = Number(normalized[0]);
+    const rank = ranks[normalized[1]];
+
+    if (!file || !rank) {
+      throw new Error("Cannot read destination square: " + original);
+    }
+
+    destination = {
+      x: file,
+      y: "abcdefghi".indexOf(rank) + 1
+    };
+
+    text = normalized.slice(2);
+  }
+
+  const drop = text.endsWith("打");
+  if (drop) text = text.slice(0, -1);
+
+  let promotion = false;
+
+  if (text.endsWith("不成")) {
+    text = text.slice(0, -2);
+  } else if (text.endsWith("成")) {
+    promotion = true;
+    text = text.slice(0, -1);
+  }
+
+  const piece = pieces[text];
+
+  if (!piece) {
+    throw new Error("Unknown piece in move: " + original);
+  }
+
+  let finalPiece = piece;
+
+  if (promotion && !finalPiece.startsWith("+")) {
+    finalPiece = "+" + finalPiece;
+  }
+
+  return {
+    destination,
+    source,
+    piece: finalPiece,
+    basePiece: finalPiece.replace("+", ""),
+    promotion,
+    drop,
+    square: destination,
+    move: finalPiece + (drop ? "*" : "-") +
+      destination.x + "abcdefghi"[destination.y - 1]
+  };
+}
+
+function getKifRecords(input) {
+  const lines = input.replace(/\r/g, "").split("\n");
+  const records = [];
+  let previousSquare = null;
+
+  for (const original of lines) {
+    const line = original.trim();
+    if (!line) continue;
+
+    const match = line.match(/^(\d+)\s+(.+)$/);
+    if (!match) continue;
+
+    const ply = Number(match[1]);
+    let moveText = match[2].trim();
+
+    let time = "";
+    const timeMatch = moveText.match(/\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/);
+
+    if (timeMatch) {
+      time = timeMatch[1];
+      moveText = moveText.slice(0, timeMatch.index).trim();
+    }
+
+    const parsed = parseKifMove(moveText, previousSquare);
+
+    if (!parsed.special) {
+      previousSquare = parsed.square;
+    }
+
+    records.push({
+      ply,
+      original: moveText,
+      time,
+      parsed
+    });
+  }
+
+  return records;
 }
 
 function translateGame() {
+  const input = document.getElementById("input").value;
 
-    const input = document.getElementById("input").value;
-    const output = document.getElementById("output");
-    const status = document.getElementById("status");
+  if (!input.trim()) {
+    alert("Please paste a Japanese KIF game record first.");
+    return;
+  }
 
-    const includeClock =
-        document.getElementById("includeClock").checked;
-
-    if (!input.trim()) {
-        output.value = "";
-        status.textContent =
-            "Please paste a Japanese KIF record first.";
-        return;
-    }
-
+  try {
     const lines = input.replace(/\r/g, "").split("\n");
-
-    const headerLines = [];
-    const moves = new Map();
-
-    let previousSquare = null;
-    let moveCount = 0;
-    let resultText = "";
-
-    for (const original of lines) {
-
-        const line = original.trim();
-
-        if (!line) continue;
-
-        // Translate known headers only.
-        const headerMatch = line.match(/^([^：:]+)[：:]\s*(.*)$/);
-
-        if (headerMatch) {
-
-            const key = headerMatch[1].trim();
-            const value = headerMatch[2].trim();
-
-            if (headers[key]) {
-                headerLines.push(
-                    headers[key] + ": " +
-                    translateHeaderValue(key, value)
-                );
-                continue;
-            }
-        }
-
-        // Ignore KIF table headings.
-        if (line.startsWith("手数----")) continue;
-
-        // Recognize move number and move text.
-        const moveMatch = line.match(/^(\d+)\s+(.+)$/);
-
-        if (!moveMatch) continue;
-
-        const ply = Number(moveMatch[1]);
-        let moveText = moveMatch[2].trim();
-
-        // Extract move time.
-        let time = "";
-
-        const timeMatch = moveText.match(
-            /\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/
-        );
-
-        if (timeMatch) {
-            time = timeMatch[1];
-            moveText = moveText.substring(0, timeMatch.index).trim();
-        }
-
-        const translated = translateMove(
-            moveText,
-            previousSquare
-        );
-
-        if (!translated.special) {
-            previousSquare = translated.square;
-            moveCount++;
-        } else {
-            resultText = translated.move;
-        }
-
-        const moveNumber = Math.ceil(ply / 2);
-        const isSente = ply % 2 === 1;
-
-        if (!moves.has(moveNumber)) {
-            moves.set(moveNumber, {
-                sente: "",
-                gote: "",
-                senteTime: "",
-                goteTime: "",
-                ending: ""
-            });
-        }
-
-        const entry = moves.get(moveNumber);
-
-        if (translated.special) {
-
-            const side = isSente ? "Sente" : "Gote";
-
-            entry.ending = side + ": " + translated.move;
-
-            if (isSente) {
-                entry.sente = translated.move;
-            } else {
-                entry.gote = translated.move;
-            }
-
-        } else if (isSente) {
-
-            entry.sente = translated.move;
-            entry.senteTime = time;
-
-        } else {
-
-            entry.gote = translated.move;
-            entry.goteTime = time;
-
-        }
-    }
-
-    if (moves.size === 0) {
-        output.value =
-            "No moves found. Please check the KIF format.";
-        status.textContent = "Translation failed.";
-        return;
-    }
-
     const result = [];
+    const rows = new Map();
 
     result.push("SHOGI GAME RECORD");
     result.push("=================");
     result.push("");
 
-    result.push(...headerLines);
+    let movesStarted = false;
+    let previousSquare = null;
+    let totalPlies = 0;
+
+    for (const original of lines) {
+      const line = original.trim();
+      if (!line) continue;
+
+      const headerMatch = line.match(/^([^：:]+)[：:]\s*(.*)$/);
+
+      if (!movesStarted && headerMatch && !/^\d+$/.test(headerMatch[1])) {
+        const key = headerMatch[1].trim();
+        const value = headerMatch[2].trim();
+        const label = headers[key];
+
+        if (label) {
+          result.push(label + ": " + translateHeaderValue(key, value));
+        }
+        continue;
+      }
+
+      const moveMatch = line.match(/^(\d+)\s+(.+)$/);
+      if (!moveMatch) continue;
+
+      movesStarted = true;
+
+      const ply = Number(moveMatch[1]);
+      let moveText = moveMatch[2].trim();
+
+      let time = "";
+      const timeMatch = moveText.match(/\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/);
+
+      if (timeMatch) {
+        time = timeMatch[1];
+        moveText = moveText.slice(0, timeMatch.index).trim();
+      }
+
+      const parsed = parseKifMove(moveText, previousSquare);
+
+      if (!parsed.special) {
+        previousSquare = parsed.square;
+        totalPlies++;
+      }
+
+      const moveNumber = Math.ceil(ply / 2);
+      const isSente = ply % 2 === 1;
+      const key = moveNumber;
+
+      if (!rows.has(key)) {
+        rows.set(key, { sente: "", gote: "" });
+      }
+
+      const translated = parsed.move;
+      const cell = translated + (time ? " [" + time + "]" : "");
+
+      if (isSente) {
+        rows.get(key).sente = cell;
+      } else {
+        rows.get(key).gote = cell;
+      }
+    }
+
+    if (totalPlies === 0) {
+      document.getElementById("output").value =
+        "No moves found. Please check the KIF format.";
+      return;
+    }
+
+    const includeClock = document.getElementById("includeClock").checked;
+    const senteWidth = includeClock ? 31 : 18;
+
     result.push("");
+    result.push("Move  Sente".padEnd(6 + senteWidth) + "Gote");
+    result.push("----  " + "-".repeat(senteWidth) + "----");
 
-    // Fixed-width columns.
-    // Gote always starts at the same position.
-    const numberWidth = 5;
-    const senteWidth = includeClock ? 29 : 18;
+    for (const [number, row] of rows) {
+      const sente = row.sente || "";
+      const gote = row.gote || "";
 
-    for (const [number, entry] of moves) {
-
-        let sente = entry.sente || "—";
-        let gote = entry.gote || "—";
-
-        if (includeClock) {
-
-            if (entry.senteTime) {
-                sente += " [" + entry.senteTime + "]";
-            }
-
-            if (entry.goteTime) {
-                gote += " [" + entry.goteTime + "]";
-            }
-        }
-
-        const numberText = (number + ".").padEnd(numberWidth);
-        const senteText = sente.padEnd(senteWidth);
-
-        let line = numberText + senteText + gote;
-
-        if (entry.ending) {
-            line += "    " + entry.ending;
-        }
-
-        result.push(line);
+      result.push(
+        String(number).padEnd(6) +
+        sente.padEnd(senteWidth) +
+        gote
+      );
     }
 
     result.push("");
+    result.push("Total plies: " + totalPlies);
 
-    if (resultText) {
-        result.push("Result: " + resultText);
+    document.getElementById("output").value = result.join("\n");
+
+  } catch (error) {
+    document.getElementById("output").value =
+      "Translation error:\n" + error.message;
+  }
+}
+
+/* ---------------- SFEN GENERATOR ---------------- */
+
+function createInitialBoard() {
+  const board = Array.from({ length: 10 }, () => Array(10).fill(null));
+
+  const backRank = ["L","N","S","G","K","G","S","N","L"];
+
+  // Gote pieces.
+  for (let x = 1; x <= 9; x++) {
+    board[1][x] = backRank[9 - x].toLowerCase();
+    board[3][x] = "p";
+  }
+
+  board[2][8] = "r";
+  board[2][2] = "b";
+
+  // Sente pieces.
+  for (let x = 1; x <= 9; x++) {
+    board[9][x] = backRank[9 - x];
+    board[7][x] = "P";
+  }
+
+  board[8][8] = "B";
+  board[8][2] = "R";
+
+  return board;
+}
+
+function createInitialHands() {
+  return {
+    b: { R:0, B:0, G:0, S:0, N:0, L:0, P:0 },
+    w: { R:0, B:0, G:0, S:0, N:0, L:0, P:0 }
+  };
+}
+
+function isGotePiece(piece) {
+  return piece !== null && piece.toLowerCase() === piece;
+}
+
+function makeSidePiece(piece, side) {
+  const base = piece.replace("+", "").toUpperCase();
+  const promoted = piece.startsWith("+");
+
+  let result = (promoted ? "+" : "") + base;
+
+  if (side === "w") {
+    result = result.toLowerCase();
+  }
+
+  return result;
+}
+
+function demotePiece(piece) {
+  return piece.replace("+", "").toUpperCase();
+}
+
+function applyKifMove(board, hands, move, side, ply) {
+  const destination = move.destination;
+  const dx = destination.x;
+  const dy = destination.y;
+
+  if (dx < 1 || dx > 9 || dy < 1 || dy > 9) {
+    throw new Error("Invalid destination at ply " + ply);
+  }
+
+  if (move.drop) {
+    if (board[dy][dx] !== null) {
+      throw new Error("Drop onto an occupied square at ply " + ply);
     }
 
-    result.push("Total plies: " + moveCount);
+    const base = move.basePiece.toUpperCase();
 
-    output.value = result.join("\n");
+    if (!hands[side][base] || hands[side][base] < 1) {
+      throw new Error("Piece not available in hand at ply " + ply + ": " + base);
+    }
+
+    hands[side][base]--;
+    board[dy][dx] = makeSidePiece(base, side);
+    return;
+  }
+
+  if (!move.source) {
+    throw new Error("Missing source square at ply " + ply);
+  }
+
+  const sx = move.source.x;
+  const sy = move.source.y;
+
+  if (sx < 1 || sx > 9 || sy < 1 || sy > 9) {
+    throw new Error("Invalid source square at ply " + ply);
+  }
+
+  const movingPiece = board[sy][sx];
+
+  if (!movingPiece) {
+    throw new Error("No piece on source square at ply " + ply);
+  }
+
+  if ((side === "b" && isGotePiece(movingPiece)) ||
+      (side === "w" && !isGotePiece(movingPiece))) {
+    throw new Error("Wrong side to move at ply " + ply);
+  }
+
+  const captured = board[dy][dx];
+
+  if (captured) {
+    if ((side === "b" && !isGotePiece(captured)) ||
+        (side === "w" && isGotePiece(captured))) {
+      throw new Error("A piece cannot capture its own side at ply " + ply);
+    }
+
+    const capturedBase = demotePiece(captured);
+    hands[side][capturedBase]++;
+  }
+
+  let resultingPiece = movingPiece;
+
+  if (move.promotion) {
+    if (movingPiece.startsWith("+") ||
+        ["K", "G"].includes(demotePiece(movingPiece))) {
+      throw new Error("Invalid promotion at ply " + ply);
+    }
+
+    const base = demotePiece(movingPiece);
+    resultingPiece = makeSidePiece("+" + base, side);
+  }
+
+  board[sy][sx] = null;
+  board[dy][dx] = resultingPiece;
+}
+
+function boardToSFEN(board) {
+  const rows = [];
+
+  for (let y = 1; y <= 9; y++) {
+    let row = "";
+    let empty = 0;
+
+    for (let x = 9; x >= 1; x--) {
+      const piece = board[y][x];
+
+      if (!piece) {
+        empty++;
+        continue;
+      }
+
+      if (empty > 0) {
+        row += empty;
+        empty = 0;
+      }
+
+      row += piece;
+    }
+
+    if (empty > 0) row += empty;
+    rows.push(row);
+  }
+
+  return rows.join("/");
+}
+
+function handsToSFEN(hands) {
+  const order = ["R", "B", "G", "S", "N", "L", "P"];
+  let result = "";
+
+  for (const side of ["b", "w"]) {
+    for (const piece of order) {
+      const count = hands[side][piece];
+
+      if (count > 0) {
+        const letter = side === "b" ? piece : piece.toLowerCase();
+        result += (count > 1 ? count : "") + letter;
+      }
+    }
+  }
+
+  return result || "-";
+}
+
+function generateSFEN() {
+  const input = document.getElementById("input").value;
+  const output = document.getElementById("sfenOutput");
+  const status = document.getElementById("sfenStatus");
+
+  output.value = "";
+  status.textContent = "";
+
+  if (!input.trim()) {
+    status.textContent = "Please paste a Japanese KIF game record first.";
+    return;
+  }
+
+  const requestedPly = Number(document.getElementById("moveNumber").value);
+
+  if (!Number.isInteger(requestedPly) || requestedPly < 0) {
+    status.textContent = "Please enter a valid non-negative move number.";
+    return;
+  }
+
+  try {
+    // This version starts from the standard even-game position.
+    const handicapMatch = input.match(/手合割[：:]\s*([^\r\n]+)/);
+
+    if (handicapMatch && handicapMatch[1].trim() !== "平手") {
+      throw new Error(
+        "SFEN generation currently supports standard even games (平手) only."
+      );
+    }
+
+    const records = getKifRecords(input)
+      .filter(record => !record.parsed.special)
+      .sort((a, b) => a.ply - b.ply);
+
+    if (requestedPly > records.length) {
+      throw new Error(
+        "The game contains only " + records.length +
+        " actual plies. The requested ply is " + requestedPly + "."
+      );
+    }
+
+    const board = createInitialBoard();
+    const hands = createInitialHands();
+
+    let side = "b";
+
+    for (let i = 0; i < requestedPly; i++) {
+      const record = records[i];
+
+      if (record.ply !== i + 1) {
+        throw new Error(
+          "KIF move numbering is not continuous at ply " + (i + 1) + "."
+        );
+      }
+
+      applyKifMove(
+        board,
+        hands,
+        record.parsed,
+        side,
+        record.ply
+      );
+
+      side = side === "b" ? "w" : "b";
+    }
+
+    const position = boardToSFEN(board);
+    const handText = handsToSFEN(hands);
+    const moveNumber = Math.floor(requestedPly / 2) + 1;
+
+    const sfen = [
+      position,
+      side,
+      handText,
+      moveNumber
+    ].join(" ");
+
+    output.value = sfen;
 
     status.textContent =
-        "Translation complete. " +
-        moveCount + " plies translated.";
+      "SFEN generated after " + requestedPly +
+      " plies. Side to move: " +
+      (side === "b" ? "Sente" : "Gote") + ".";
+
+  } catch (error) {
+    output.value = "";
+    status.textContent = "SFEN error: " + error.message;
+  }
 }
 
-function copyTranslation() {
+/* ---------------- COPY / CLEAR ---------------- */
 
-    const output = document.getElementById("output");
-    const status = document.getElementById("status");
+async function copyText(text, successMessage, errorMessage) {
+  if (!text) {
+    alert(errorMessage);
+    return;
+  }
 
-    if (!output.value) {
-        status.textContent = "Nothing to copy.";
-        return;
-    }
-
-    navigator.clipboard.writeText(output.value)
-        .then(() => {
-            status.textContent =
-                "Translation copied to clipboard.";
-        })
-        .catch(() => {
-            output.select();
-            document.execCommand("copy");
-            status.textContent =
-                "Translation copied to clipboard.";
-        });
+  try {
+    await navigator.clipboard.writeText(text);
+    alert(successMessage);
+  } catch {
+    const temp = document.createElement("textarea");
+    temp.value = text;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand("copy");
+    temp.remove();
+    alert(successMessage);
+  }
 }
 
+function copyOutput() {
+  copyText(
+    document.getElementById("output").value,
+    "Translation copied!",
+    "There is no translation to copy."
+  );
+}
+
+function copySFEN() {
+  copyText(
+    document.getElementById("sfenOutput").value,
+    "SFEN copied!",
+    "There is no SFEN to copy."
+  );
+}
+
+function clearAll() {
+  document.getElementById("input").value = "";
+  document.getElementById("output").value = "";
+  document.getElementById("sfenOutput").value = "";
+  document.getElementById("sfenStatus").textContent = "";
+  document.getElementById("moveNumber").value = "23";
+}
 </script>
 </body>
 </html>
