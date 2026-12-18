@@ -48,6 +48,8 @@ select{min-width:105px}
 .file-label{top:1px;right:2px}.rank-label{bottom:1px;left:2px}
 .navigation{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
 .navigation button{padding:7px 11px}
+.voice-controls{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.voice-controls select{min-width:105px}
 .move-indicator{font-size:12px;color:var(--muted);min-width:100px;text-align:center}
 .move-list{width:100%;max-height:90px;overflow:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .move-chip{background:#0d1725;border:1px solid var(--border);border-radius:4px;color:var(--muted);padding:3px 6px;font-size:11px;cursor:pointer}
@@ -109,6 +111,7 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
         <label for="sideToMove">Side to move</label>
         <select id="sideToMove"><option value="b">Black (Sente)</option><option value="w" selected>White (Gote)</option></select>
         <button onclick="generateSFEN()">Generate SFEN</button>
+        <button class="secondary" onclick="generateSFENFromBoard()">SFEN from board</button>
         <button class="secondary" onclick="copyText('sfenOutput','SFEN copied!')">Copy SFEN</button>
       </div>
       <textarea id="sfenOutput" readonly placeholder="SFEN will appear here..."></textarea>
@@ -126,11 +129,16 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
       <div id="board" class="shogi-board" aria-label="Shogi board"></div>
       <div id="senteHand" class="hands"><span class="hand-title">Sente hand</span></div>
       <div class="navigation">
-        <button class="secondary" id="startBtn" onclick="goToPly(0)" disabled>|◀</button>
-        <button class="secondary" id="prevBtn" onclick="stepPly(-1)" disabled>◀ Previous</button>
-        <div id="moveIndicator" class="move-indicator">Move 0 / 0</div>
+        <button class="secondary" id="startBtn" onclick="goToPly(0)">|◀</button>
+        <button class="secondary" id="prevBtn" onclick="stepPly(-1)">◀ Previous</button>
+        <div id="moveIndicator" class="move-indicator">Ply 0 / 0</div>
         <button class="secondary" id="nextBtn" onclick="stepPly(1)" disabled>Next ▶</button>
         <button class="secondary" id="endBtn" onclick="goToPly(gameRecords.length)" disabled>▶|</button>
+      </div>
+      <div class="voice-controls">
+        <label><input type="checkbox" id="speakMoves"> Speak moves</label>
+        <label for="voiceLanguage">Voice language</label>
+        <select id="voiceLanguage"><option value="ja-JP">Japanese</option><option value="en-US" selected>English</option></select>
       </div>
       <div id="moveList" class="move-list"></div>
     </section>
@@ -146,7 +154,7 @@ const englishPieces={K:"King",R:"Rook","+R":"Dragon",B:"Bishop","+B":"Horse",G:"
 const headerNames={"開始日時":"Start time","終了日時":"End time","場所":"Platform","持ち時間":"Time control","手合割":"Handicap","初期局面":"Initial position","先手":"Sente","先手段級":"Sente rank","後手":"Gote","後手段級":"Gote rank"};
 const specials={"投了":"Resignation","詰み":"Checkmate","千日手":"Repetition draw","持将棋":"Impasse draw","切れ負け":"Loss on time","中断":"Game interrupted","反則負け":"Loss by illegal move","反則勝ち":"Win by illegal move","入玉勝ち":"Win by entering the king","不戦勝":"Win by default","不戦敗":"Loss by default"};
 const handOrder=["R","B","G","S","N","L","P"];
-let gameRecords=[],snapshots=[],currentPly=0;
+let gameRecords=[],snapshots=[initialState()],currentPly=0;
 
 function initialState(){
  const b=Array.from({length:10},()=>Array(10).fill(null));
@@ -277,8 +285,26 @@ function renderMoveList(){
   b.textContent=r.ply+". "+r.original;b.title="Go to ply "+r.ply;b.onclick=()=>goToPly(i+1);el.appendChild(b);
  });
 }
-function goToPly(n){if(!snapshots.length)return;currentPly=Math.max(0,Math.min(gameRecords.length,n));renderBoard();renderMoveList();updateNavigation();}
+function goToPly(n){if(!snapshots.length)return;const oldPly=currentPly;currentPly=Math.max(0,Math.min(gameRecords.length,n));renderBoard();renderMoveList();updateNavigation();if(currentPly!==oldPly&&currentPly>0)speakMove(currentPly-1);}
 function stepPly(d){goToPly(currentPly+d);}
+function speakMove(index){
+ if(!document.getElementById("speakMoves").checked||!gameRecords[index])return;
+ if(!("speechSynthesis" in window)){document.getElementById("loadStatus").textContent="Speech synthesis is not supported by this browser.";return;}
+ const lang=document.getElementById("voiceLanguage").value,record=gameRecords[index],m=record.parsed;
+ let phrase;
+ if(lang==="ja-JP"){
+  phrase=record.original.replace(/\s*\(\s*\d+\s*\)\s*$/,"").trim();
+ }else{
+  const piece=englishPieces[m.piece]||m.piece;
+  const dest=m.dest?m.dest.x+" "+"abcdefghi"[m.dest.y-1]:"";
+  const source=m.source?" from "+m.source.x+" "+"abcdefghi"[m.source.y-1]:"";
+  phrase=m.drop?piece+" drop on "+dest:piece+source+" to "+dest;
+  if(m.promote)phrase+=", promoting";
+ }
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(phrase);utterance.lang=lang;utterance.rate=0.9;
+ window.speechSynthesis.speak(utterance);
+}
 function updateNavigation(){
  const total=gameRecords.length;
  document.getElementById("moveIndicator").textContent="Ply "+currentPly+" / "+total;
@@ -327,14 +353,21 @@ function headerValue(k,v){
 function generateSFEN(){
  const moveNo=Number(document.getElementById("moveNumber").value),side=document.getElementById("sideToMove").value;
  const status=document.getElementById("sfenStatus");status.textContent="";
- if(!snapshots.length){status.textContent="Load a KIF game first.";return;}
  if(!Number.isInteger(moveNo)||moveNo<1){status.textContent="Enter a move number of 1 or higher.";return;}
  // SFEN move count: b 12 = before Sente's 12th move; w 12 = before Gote's 12th move.
  const ply=(moveNo-1)*2+(side==="w"?1:0);
- if(ply>gameRecords.length){status.textContent="The game has only "+gameRecords.length+" plies; this position requires "+ply+".";return;}
+ if(ply>=snapshots.length){status.textContent="This position is beyond the currently loaded game.";return;}
  const s=snapshots[ply],position=boardToSFEN(s.board),hands=handsToSFEN(s.hands);
  document.getElementById("sfenOutput").value=position+" "+side+" "+hands+" "+moveNo;
  status.textContent="Generated after "+ply+" plies. Side to move: "+(side==="b"?"Sente (Black)":"Gote (White)")+".";
+}
+function generateSFENFromBoard(){
+ const s=snapshots[currentPly];if(!s)return;
+ const moveNo=Math.floor(currentPly/2)+1,side=s.side;
+ document.getElementById("sfenOutput").value=boardToSFEN(s.board)+" "+side+" "+handsToSFEN(s.hands)+" "+moveNo;
+ document.getElementById("moveNumber").value=moveNo;
+ document.getElementById("sideToMove").value=side;
+ document.getElementById("sfenStatus").textContent="SFEN generated from the current board position ("+currentPly+" plies).";
 }
 function boardToSFEN(b){
  const rows=[];
@@ -353,12 +386,18 @@ async function copyText(id,msg){
 function clearAll(){
  document.getElementById("input").value="";document.getElementById("output").value="";
  document.getElementById("sfenOutput").value="";document.getElementById("loadStatus").textContent="";
- document.getElementById("sfenStatus").textContent="";gameRecords=[];snapshots=[];currentPly=0;
- document.getElementById("board").innerHTML="";document.getElementById("goteHand").innerHTML="Gote hand";
- document.getElementById("senteHand").innerHTML="Sente hand";document.getElementById("turnLabel").textContent="Load a KIF game to begin";
- document.getElementById("moveIndicator").textContent="Move 0 / 0";document.getElementById("moveList").innerHTML="";
- for(const id of ["startBtn","prevBtn","nextBtn","endBtn"])document.getElementById(id).disabled=true;
+ document.getElementById("sfenStatus").textContent="";gameRecords=[];snapshots=[initialState()];currentPly=0;
+ renderBoard();renderMoveList();updateNavigation();
 }
+// Left/right arrows replay the game. Do not intercept keys while typing in a field.
+document.addEventListener("keydown",event=>{
+ if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+ const target=event.target;
+ if(target&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;
+ event.preventDefault();stepPly(event.key==="ArrowRight"?1:-1);
+});
+// Always show the standard starting position on a fresh page load.
+renderBoard();renderMoveList();updateNavigation();
 </script>
 </body>
 </html>
