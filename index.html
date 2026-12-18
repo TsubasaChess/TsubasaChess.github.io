@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shogi Translator | TsubasaChess</title>
+<style>
+:root {
+  --bg: #101827;
+  --panel: #1b293b;
+  --text: #edf2f7;
+  --muted: #a8b5c5;
+  --accent: #e6a84b;
+  --border: #35465b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 32px 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
+}
+main { max-width: 1050px; margin: auto; }
+header { text-align: center; margin-bottom: 30px; }
+h1 { font-size: 36px; margin: 0; color: var(--accent); }
+.subtitle { color: var(--muted); margin-top: 5px; }
+h2 { font-size: 19px; margin: 0 0 12px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+textarea {
+  width: 100%;
+  min-height: 280px;
+  resize: vertical;
+  padding: 15px;
+  background: #101827;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: 14px/1.6 Consolas, monospace;
+}
+#output { min-height: 320px; white-space: pre-wrap; overflow-wrap: anywhere; }
+button {
+  background: var(--accent);
+  color: #17202d;
+  border: 0;
+  border-radius: 7px;
+  padding: 11px 20px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 10px 8px 0 0;
+}
+button:hover { filter: brightness(1.1); }
+button.secondary {
+  background: #35465b;
+  color: white;
+}
+.note { color: var(--muted); font-size: 13px; }
+footer { text-align: center; color: var(--muted); font-size: 13px; padding: 15px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Shogi Translator</h1>
+  <div class="subtitle">Japanese KIF notation → English Shogi notation</div>
+  <div class="note">A tool by TsubasaChess</div>
+</header>
+
+<section class="panel">
+  <h2>Japanese KIF notation</h2>
+  <textarea id="input" placeholder="Paste your Japanese Shogi Wars KIF game record here..."></textarea>
+  <div>
+    <button onclick="translateGame()">Translate to English</button>
+    <button class="secondary" onclick="clearAll()">Clear</button>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>English translation</h2>
+  <textarea id="output" readonly placeholder="Your English translation will appear here..."></textarea>
+  <button onclick="copyOutput()">Copy translation</button>
+</section>
+
+<footer>
+  Shogi Translator · TsubasaChess · Free online tool
+</footer>
+</main>
+
+<script>
+const files = {
+  "１":"1","２":"2","３":"3","４":"4","５":"5",
+  "６":"6","７":"7","８":"8","９":"9"
+};
+const ranks = {
+  "一":"a","二":"b","三":"c","四":"d","五":"e",
+  "六":"f","七":"g","八":"h","九":"i"
+};
+const pieces = {
+  "玉":"K","王":"K","飛":"R","龍":"+R","竜":"+R",
+  "角":"B","馬":"+B","金":"G","銀":"S","成銀":"+S",
+  "桂":"N","圭":"+N","香":"L","杏":"+L",
+  "歩":"P","と":"+P"
+};
+const headers = {
+  "開始日時":"Start time",
+  "終了日時":"End time",
+  "場所":"Platform",
+  "持ち時間":"Time control",
+  "手合割":"Handicap",
+  "初期局面":"Initial position",
+  "先手":"Sente",
+  "先手段級":"Sente rank",
+  "後手":"Gote",
+  "後手段級":"Gote rank"
+};
+
+function translateHeaderValue(key, value) {
+  if (key === "場所" && value === "将棋ウォーズ") return "Shogi Wars";
+  if (key === "手合割" && value === "平手") return "Even game";
+  if (key === "初期局面" && value === "通常") return "Standard position";
+  if (key === "持ち時間" && value.includes("切れ負け"))
+    return value.replace("分切れ負け", "-minute sudden-death");
+  return value
+    .replace(/(\d+)級/g, "$1-kyu")
+    .replace(/(\d+)段/g, "$1-dan");
+}
+
+function translateMove(text, previousSquare) {
+  text = text.trim();
+
+  const special = {
+    "投了": "Resignation",
+    "詰み": "Checkmate",
+    "千日手": "Repetition draw",
+    "持将棋": "Impasse draw",
+    "切れ負け": "Loss on time",
+    "中断": "Game interrupted",
+    "反則負け": "Loss by illegal move",
+    "反則勝ち": "Win by illegal move"
+  };
+  if (special[text]) return { move: special[text], square: previousSquare };
+
+  text = text.replace(/\(\d{2}\)$/, "");
+  const drop = text.endsWith("打");
+  text = text.replace(/打$/, "");
+
+  let file, rank, rest;
+  if (text.startsWith("同")) {
+    if (!previousSquare) return { move: text, square: previousSquare };
+    file = previousSquare[0];
+    rank = previousSquare[1];
+    rest = text.slice(1);
+  } else {
+    const normalized = text.replace(/[１-９]/g, c => files[c]);
+    file = normalized[0];
+    rank = ranks[normalized[1]];
+    rest = normalized.slice(2);
+  }
+
+  if (!file || !rank || !rest) return { move: text, square: previousSquare };
+
+  let promotion = false;
+  if (rest.endsWith("不成")) {
+    rest = rest.slice(0, -2);
+  } else if (rest.endsWith("成")) {
+    promotion = true;
+    rest = rest.slice(0, -1);
+  }
+
+  let piece = pieces[rest];
+  if (!piece) return { move: text, square: previousSquare };
+
+  if (promotion && !piece.startsWith("+")) piece = "+" + piece;
+
+  return {
+    move: piece + (drop ? "*" : "-") + file + rank,
+    square: file + rank
+  };
+}
+
+function translateGame() {
+  const input = document.getElementById("input").value;
+  if (!input.trim()) {
+    alert("Please paste a Japanese KIF game record first.");
+    return;
+  }
+
+  const lines = input.replace(/\r/g, "").split("\n");
+  const result = [];
+  let previousSquare = null;
+  let moveCount = 0;
+  let movesStarted = false;
+
+  result.push("SHOGI GAME RECORD");
+  result.push("=================");
+  result.push("");
+
+  for (const original of lines) {
+    const line = original.trim();
+    if (!line) continue;
+
+    const headerMatch = line.match(/^([^：:]+)[：:]\s*(.*)$/);
+    if (!movesStarted && headerMatch && !/^\d+$/.test(headerMatch[1])) {
+      const key = headerMatch[1].trim();
+      const value = headerMatch[2].trim();
+      const label = headers[key];
+      if (label) {
+        result.push(label + ": " + translateHeaderValue(key, value));
+      }
+      continue;
+    }
+
+    const moveMatch = line.match(/^(\d+)\s+(.+)$/);
+    if (!moveMatch) continue;
+
+    movesStarted = true;
+    const ply = Number(moveMatch[1]);
+    let moveText = moveMatch[2].trim();
+
+    let time = "";
+    const timeMatch = moveText.match(/\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/);
+    if (timeMatch) {
+      time = timeMatch[1];
+      moveText = moveText.slice(0, timeMatch.index).trim();
+    }
+
+    const translated = translateMove(moveText, previousSquare);
+    previousSquare = translated.square || previousSquare;
+    moveCount++;
+
+    const moveNumber = Math.ceil(ply / 2);
+    const prefix = ply % 2 === 1
+      ? moveNumber + ". "
+      : moveNumber + "... ";
+
+    result.push(prefix + translated.move +
+      (time ? "    [" + time + "]" : ""));
+  }
+
+  if (moveCount === 0) {
+    document.getElementById("output").value =
+      "No moves found. Please check the KIF format.";
+    return;
+  }
+
+  result.push("");
+  result.push("Total plies: " + moveCount);
+  document.getElementById("output").value = result.join("\n");
+}
+
+function clearAll() {
+  document.getElementById("input").value = "";
+  document.getElementById("output").value = "";
+}
+
+async function copyOutput() {
+  const output = document.getElementById("output");
+  if (!output.value) {
+    alert("There is no translation to copy.");
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(output.value);
+    alert("Translation copied!");
+  } catch {
+    output.select();
+    document.execCommand("copy");
+    alert("Translation copied!");
+  }
+}
+</script>
+</body>
+</html>
