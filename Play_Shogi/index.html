@@ -43,7 +43,7 @@ const promote={R:'+R',B:'+B',S:'+S',N:'+N',L:'+L',P:'+P'};
 const demote={'+R':'R','+B':'B','+S':'S','+N':'N','+L':'L','+P':'P'};
 const vals={K:10000,R:950,B:850,G:600,S:500,N:360,L:300,P:100,'+R':1150,'+B':1050,'+S':620,'+N':620,'+L':620,'+P':620};
 let state,history=[],selected=null,drop=null,legal=[],busy=false,flipped=false,moveText=[];
-const initial=()=>{let b=Array(81).fill(null),back=['L','N','S','G','K','G','S','N','L'];for(let x=0;x<9;x++){b[x]={t:back[x],s:-1};b[9+x]={t:'P',s:-1};b[63+x]={t:'P',s:1};b[72+x]={t:back[x],s:1}}b[1]={t:'R',s:-1};b[7]={t:'B',s:-1};b[73]={t:'B',s:1};b[79]={t:'R',s:1};return {b,h:{1:[], '-1':[]},turn:1,ply:0}};
+const initial=()=>{let b=Array(81).fill(null),back=['L','N','S','G','K','G','S','N','L'];for(let x=0;x<9;x++){b[x]={t:back[x],s:-1};b[9+x]={t:'P',s:-1};b[63+x]={t:'P',s:1};b[72+x]={t:back[x],s:1}}b[1]={t:'B',s:-1};b[7]={t:'R',s:-1};b[73]={t:'B',s:1};b[79]={t:'R',s:1};return {b,h:{1:[], '-1':[]},turn:1,ply:0}};
 const xy=i=>[i%9,Math.floor(i/9)], idx=(x,y)=>y*9+x, inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9, zone=(s,y)=>s===1?y<=2:y>=6, dead=(t,s,y)=>{let r=s===1?y:8-y;return (['P','L'].includes(t)&&r===0)|| (['N'].includes(t)&&r<=1)};
 function attacks(pos,from){let p=pos.b[from], [x,y]=xy(from),f=p.s,forward=f===1?-1:1,t=p.t,base=demote[t]||t,dirs=[];
 if(base==='K')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
@@ -66,7 +66,7 @@ function pseudo(pos,s){let out=[];for(let from=0;from<81;from++){let p=pos.b[fro
 const hand=pos.h[s];for(let t of ['R','B','G','S','N','L','P'])if(hand.includes(t)){for(let to=0;to<81;to++)if(!pos.b[to]){let [x,y]=xy(to);if(dead(t,s,y))continue;if(t==='P'&&pos.b.some((p,i)=>p&&p.s===s&&p.t==='P'&&xy(i)[0]===x))continue;out.push({drop:t,to})}}
 return out}
 function apply(pos,m){let n={b:pos.b.map(p=>p?{...p}:null),h:{1:[...pos.h[1]],'-1':[...pos.h[-1]},turn:-pos.turn,ply:pos.ply+1};if(m.drop){n.h[pos.turn].splice(n.h[pos.turn].indexOf(m.drop),1);n.b[m.to]={t:m.drop,s:pos.turn}}else{let p=n.b[m.from];n.b[m.from]=null;if(n.b[m.to])n.h[pos.turn].push(demote[n.b[m.to].t]||n.b[m.to].t);n.b[m.to]={t:m.prom?promote[p.t]:p.t,s:p.s}}return n}
-function legalMoves(pos,s=pos.turn){return pseudo(pos,s).filter(m=>!inCheck(apply({...pos,turn:s},m),s))}
+function legalMoves(pos,s=pos.turn){return pseudo(pos,s).filter(m=>{let next=apply({...pos,turn:s},m);if(inCheck(next,s))return false;if(m.drop==='P'&&inCheck(next,-s)){let escapes=pseudo(next,-s).some(reply=>!inCheck(apply(next,reply),-s));if(!escapes)return false}return true})}
 function notation(m,pos){if(m.drop)return m.drop+'*'+sqName(m.to);let p=pos.b[m.from];return (p.t)+(m.prom?'+':'')+sqName(m.to)}
 function sqName(i){let [x,y]=xy(i);return (9-x)+(y+1)}
 function snapshot(){history.push({state:{b:state.b.map(p=>p?{...p}:null),h:{1:[...state.h[1]],'-1':[...state.h[-1]},turn:state.turn,ply:state.ply},moveText:[...moveText]})}
@@ -78,7 +78,7 @@ function makeMove(m){snapshot();let text=notation(m,state);state=apply(state,m);
 function evaluate(pos){let score=0;for(let i=0;i<81;i++)if(pos.b[i])score+=pos.b[i].s*vals[pos.b[i].t];for(let s of [1,-1])for(let t of pos.h[s])score+=s*vals[t]*.85;return score}
 function computerMove(){let moves=legalMoves(state,-1);if(!moves.length){busy=false;$('status').textContent='Checkmate — you win!';return}let best=-Infinity,chosen=[];for(let m of moves){let n=apply(state,m),score=-evaluate(n);if($('level').value==='normal'){let replies=legalMoves(n,1);if(replies.length){let worst=Infinity;for(let r of replies){let after=apply(n,r);worst=Math.min(worst,-evaluate(after))}score=worst*.75+score*.25}if(inCheck(n,1))score+=45;if(m.prom)score+=25}score+=(Math.random()-.5)*($('level').value==='easy'?260:35);if(score>best){best=score;chosen=[m]}else if(score===best)chosen.push(m)}let m=chosen[Math.floor(Math.random()*chosen.length)];snapshot();moveText.push(notation(m,state));state=apply(state,m);busy=false;render();if(!legalMoves(state,1).length){$('status').textContent='Checkmate — computer wins!';busy=true}else if(inCheck(state,1))$('status').textContent='Check! Your king is under attack.'}
 function newGame(){state=initial();history=[];selected=null;drop=null;busy=false;flipped=false;moveText=[];render()}
-$('new').onclick=newGame;$('undo').onclick=()=>{if(!history.length||busy)return;let h=history.pop();state=h.state;moveText=h.moveText;selected=null;drop=null;render()};$('flip').onclick=()=>{flipped=!flipped;render()};$('style').onchange=render;
+$('new').onclick=newGame;$('undo').onclick=()=>{if(!history.length||busy)return;let h=history.pop();if(h.state.turn===-1&&history.length)h=history.pop();state=h.state;moveText=h.moveText;selected=null;drop=null;render()};$('flip').onclick=()=>{flipped=!flipped;render()};$('style').onchange=render;
 newGame();
 })();
 </script></body></html>
