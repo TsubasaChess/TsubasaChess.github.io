@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Shogi | TsubasaChess</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--line:#46566b;--gold:#e6a84b;--text:#edf2f7;--muted:#a8b5c5}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(ellipse at top,#1a2a40,#101827 65%);color:var(--text);font:15px Arial,sans-serif}
+main{max-width:1120px;margin:auto}header{text-align:center;margin:8px 0 24px}h1{color:var(--gold);margin:0;font-size:clamp(28px,4vw,40px)}header p{color:var(--muted)}
+a{color:var(--gold)}.layout{display:grid;grid-template-columns:minmax(300px,620px) minmax(240px,1fr);gap:22px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 24px #0003}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button,select{background:#26374c;color:var(--text);border:1px solid #53647a;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
+button:hover,select:hover{border-color:var(--gold)}button.primary{background:#76501f;border-color:var(--gold)}
+.board-wrap{width:100%;max-width:590px;margin:auto}.board{display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1;background:#d7ad68;border:5px solid #79502b;box-shadow:0 5px 16px #0005}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;background:#e8c58a;border:1px solid #9a713e;color:#17120c;font-family:serif;font-size:clamp(20px,4vw,42px);font-weight:bold;cursor:pointer;user-select:none;padding:0}
+.cell.selected{background:#f4df61}.cell.target:after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#286d42aa}.cell.capture:after{content:"";position:absolute;inset:5%;border:3px solid #286d42aa;border-radius:50%}
+.piece{display:block;line-height:1;transform:scaleX(.9);text-shadow:0 1px 0 #fff6}.piece.promoted{color:#a32216}
+.coords{position:absolute;font:9px Arial;color:#79502b;right:2px;bottom:1px;opacity:.7}
+.hands{display:flex;justify-content:space-between;gap:8px;margin:12px 0}.hand{flex:1;min-height:62px;background:#172436;border:1px solid var(--line);border-radius:9px;padding:7px}.hand strong{display:block;color:var(--gold);font-size:12px;margin-bottom:5px}.hand button{margin:2px;padding:5px 7px;font-family:serif;font-size:18px}.hand button.active{outline:2px solid var(--gold)}
+.status{padding:12px;border-radius:8px;background:#172436;margin-bottom:12px;min-height:44px}.muted{color:var(--muted);font-size:13px;line-height:1.5}.moves{max-height:250px;overflow:auto;background:#172436;border-radius:8px;padding:10px;font:13px/1.8 monospace;white-space:pre-wrap}
+@media(max-width:780px){body{padding:14px}.layout{grid-template-columns:1fr}.panel{padding:11px}.board{border-width:3px}.cell{font-size:clamp(18px,7vw,34px)}}
+</style></head>
+<body><main>
+<header><h1>Play Shogi</h1><p>Play Japanese chess against the computer</p></header>
+<div class="layout"><section class="panel">
+<div class="controls"><label for="style">Pieces:</label><select id="style"><option value="traditional">Traditional</option><option value="international">International</option></select><label for="level">Computer:</label><select id="level"><option value="easy">Easy</option><option value="normal" selected>Normal</option></select></div>
+<div class="status" id="status">Your turn — choose a piece.</div>
+<div class="board-wrap"><div class="board" id="board" aria-label="Shogi board"></div></div>
+<div class="hands"><div class="hand" id="goteHand"><strong>COMPUTER'S HAND</strong></div><div class="hand" id="senteHand"><strong>YOUR HAND</strong></div></div>
+<div class="controls"><button id="new" class="primary">New game</button><button id="undo">Undo</button><button id="flip">Flip board</button></div>
+<p class="muted">Select one of your pieces, then a highlighted square. To drop a captured piece, select it in your hand and choose an empty square. Promotion is offered automatically when available.</p>
+</section>
+<aside class="panel"><h2>Game</h2><p class="muted">You play Sente (bottom side). The computer plays Gote (top side). Captured pieces change sides and can be dropped back onto the board.</p><h3>Moves</h3><div class="moves" id="moves">Game started.</div><h3>Rules</h3><p class="muted">Shogi includes promotion, captures, piece drops, the two-pawn restriction (nifu), and restrictions against dropping immobile pieces. The computer only selects legal moves.</p></aside></div>
+</main>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);
+const names={K:'King',R:'Rook',B:'Bishop',G:'Gold',S:'Silver',N:'Knight',L:'Lance',P:'Pawn'};
+const kanji={K:'玉',R:'飛',B:'角',G:'金',S:'銀',N:'桂',L:'香',P:'歩','+R:'龍','+B':'馬','+S':'全','+N':'圭','+L':'杏','+P':'と'};
+const letters={K:'K',R:'R',B:'B',G:'G',S:'S',N:'N',L:'L',P:'P','+R:'+R','+B:'+B','+S:'+S','+N':'+N','+L':'+L','+P':'+P'};
+const promote={R:'+R',B:'+B',S:'+S',N:'+N',L:'+L',P:'+P'};
+const demote={'+R':'R','+B':'B','+S':'S','+N':'N','+L':'L','+P':'P'};
+const vals={K:10000,R:950,B:850,G:600,S:500,N:360,L:300,P:100,'+R':1150,'+B':1050,'+S':620,'+N':620,'+L':620,'+P':620};
+let state,history=[],selected=null,drop=null,legal=[],busy=false,flipped=false,moveText=[];
+const initial=()=>{let b=Array(81).fill(null),back=['L','N','S','G','K','G','S','N','L'];for(let x=0;x<9;x++){b[x]={t:back[x],s:-1};b[9+x]={t:'P',s:-1};b[63+x]={t:'P',s:1};b[72+x]={t:back[x],s:1}}b[1]={t:'R',s:-1};b[7]={t:'B',s:-1};b[73]={t:'B',s:1};b[79]={t:'R',s:1};return {b,h:{1:[], '-1':[]},turn:1,ply:0}};
+const xy=i=>[i%9,Math.floor(i/9)], idx=(x,y)=>y*9+x, inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9, zone=(s,y)=>s===1?y<=2:y>=6, dead=(t,s,y)=>{let r=s===1?y:8-y;return (['P','L'].includes(t)&&r===0)|| (['N'].includes(t)&&r<=1)};
+function attacks(pos,from){let p=pos.b[from], [x,y]=xy(from),f=p.s,forward=f===1?-1:1,t=p.t,base=demote[t]||t,dirs=[];
+if(base==='K')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+else if(t==='+R')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+else if(t==='+B')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+else if(t==='G'||['+S','+N','+L','+P'].includes(t))dirs=[[0,forward],[1,forward],[-1,forward],[1,0],[-1,0],[0,-forward]];
+else if(t==='S')dirs=[[0,forward],[1,forward],[-1,forward],[1,-forward],[-1,-forward]];
+else if(t==='N')dirs=[[-1,2*forward],[1,2*forward]];
+else if(t==='P')dirs=[[0,forward]];
+else if(t==='K')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+else if(t==='R')dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+else if(t==='B')dirs=[[1,1],[1,-1],[-1,1],[-1,-1]];
+else if(t==='L')dirs=[[0,forward]];
+let out=[];for(let [dx,dy] of dirs){let sliding=['R','B','L','+R','+B'].includes(t);let cx=x+dx,cy=y+dy;while(inside(cx,cy)){let to=idx(cx,cy);out.push(to);if(pos.b[to]||!sliding)break;cx+=dx;cy+=dy}}
+if(t==='+R'||t==='+B'){let extra=t==='+R'?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]];for(let [dx,dy] of extra){let cx=x+dx,cy=y+dy;if(inside(cx,cy))out.push(idx(cx,cy))}}
+return [...new Set(out)]}
+function king(pos,s){return pos.b.findIndex(p=>p&&p.t==='K'&&p.s===s)}
+function inCheck(pos,s){let k=king(pos,s);if(k<0)return true;for(let i=0;i<81;i++)if(pos.b[i]&&pos.b[i].s===-s&&attacks(pos,i).includes(k))return true;return false}
+function pseudo(pos,s){let out=[];for(let from=0;from<81;from++){let p=pos.b[from];if(!p||p.s!==s)continue;for(let to of attacks(pos,from)){if(pos.b[to]?.s===s)continue;let [x,y]=xy(to),[fx,fy]=xy(from),can=promote[p.t]&&(zone(s,fy)||zone(s,y)),must=dead(p.t,s,y);if(must)out.push({from,to,prom:false});else if(can){out.push({from,to,prom:false});out.push({from,to,prom:true})}else out.push({from,to,prom:false})}}
+const hand=pos.h[s];for(let t of ['R','B','G','S','N','L','P'])if(hand.includes(t)){for(let to=0;to<81;to++)if(!pos.b[to]){let [x,y]=xy(to);if(dead(t,s,y))continue;if(t==='P'&&pos.b.some((p,i)=>p&&p.s===s&&p.t==='P'&&xy(i)[0]===x))continue;out.push({drop:t,to})}}
+return out}
+function apply(pos,m){let n={b:pos.b.map(p=>p?{...p}:null),h:{1:[...pos.h[1]],'-1':[...pos.h[-1]},turn:-pos.turn,ply:pos.ply+1};if(m.drop){n.h[pos.turn].splice(n.h[pos.turn].indexOf(m.drop),1);n.b[m.to]={t:m.drop,s:pos.turn}}else{let p=n.b[m.from];n.b[m.from]=null;if(n.b[m.to])n.h[pos.turn].push(demote[n.b[m.to].t]||n.b[m.to].t);n.b[m.to]={t:m.prom?promote[p.t]:p.t,s:p.s}}return n}
+function legalMoves(pos,s=pos.turn){return pseudo(pos,s).filter(m=>!inCheck(apply({...pos,turn:s},m),s))}
+function notation(m,pos){if(m.drop)return m.drop+'*'+sqName(m.to);let p=pos.b[m.from];return (p.t)+(m.prom?'+':'')+sqName(m.to)}
+function sqName(i){let [x,y]=xy(i);return (9-x)+(y+1)}
+function snapshot(){history.push({state:{b:state.b.map(p=>p?{...p}:null),h:{1:[...state.h[1]],'-1':[...state.h[-1]},turn:state.turn,ply:state.ply},moveText:[...moveText]})}
+function render(){let el=$('board');el.innerHTML='';legal=legalMoves(state);for(let n=0;n<81;n++){let i=flipped?80-n:n,p=state.b[i],btn=document.createElement('button');btn.className='cell';btn.type='button';btn.dataset.i=i;if(selected===i)btn.classList.add('selected');if(legal.some(m=>m.to===i&&(m.from===selected||m.drop===drop)))btn.classList.add(p?'capture':'target');let sym=p?(($('style').value==='traditional'?kanji:letters)[p.t]||p.t):'';let span=document.createElement('span');span.className='piece'+(p&&p.t[0]==='+'?' promoted':'');span.textContent=sym;if(p&&p.s===-1)span.style.transform='rotate(180deg) scaleX(.9)';btn.append(span);if(n%9===0){let c=document.createElement('span');c.className='coords';c.textContent=9-Math.floor(i/9);btn.append(c)}btn.onclick=()=>boardClick(i);el.append(btn)}
+renderHand(-1,$('goteHand'));renderHand(1,$('senteHand'));$('status').textContent=busy?'Computer is thinking…':state.turn===1?'Your turn — choose a piece.':'Computer to move';$('moves').textContent=moveText.length?moveText.map((m,i)=>(Math.floor(i/2)+1)+((i%2)?'... ':' . ')+m).join('\n'):'Game started.'}
+function renderHand(s,el){el.innerHTML='<strong>'+(s===1?'YOUR HAND':'COMPUTER’S HAND')+'</strong>';let counts={};state.h[s].forEach(t=>counts[t]=(counts[t]||0)+1);for(let t of ['R','B','G','S','N','L','P'])if(counts[t]){let b=document.createElement('button');b.textContent=(($('style').value==='traditional'?kanji:letters)[t])+' ×'+counts[t];b.disabled=s!==1||state.turn!==1||busy;b.className=drop===t&&s===1?'active':'';b.onclick=()=>{selected=null;drop=drop===t?null:t;render()};el.append(b)}}
+function boardClick(i){if(busy||state.turn!==1)return;let p=state.b[i];if(drop){let m=legal.find(m=>m.drop===drop&&m.to===i);if(m){makeMove(m);return}if(p?.s===1){drop=null;selected=i;render();return}return}if(selected!==null){let opts=legal.filter(m=>m.from===selected&&m.to===i);if(opts.length){let m=opts.find(m=>m.prom)||opts[0];if(opts.some(x=>x.prom)&&opts.some(x=>!x.prom)){if(confirm('Promote this piece?'))m=opts.find(x=>x.prom);else m=opts.find(x=>!x.prom)}makeMove(m);return}}if(p?.s===1){selected=i;render()}else{selected=null;render()}}
+function makeMove(m){snapshot();let text=notation(m,state);state=apply(state,m);moveText.push(text);selected=null;drop=null;render();if(inCheck(state,state.turn)&&!legalMoves(state).length){$('status').textContent='Checkmate — '+(state.turn===1?'Computer':'You')+' win!';busy=true;return}if(!legalMoves(state).length){$('status').textContent='No legal moves — game over.';busy=true;return}if(state.turn===-1){busy=true;render();setTimeout(computerMove,180)}}
+function evaluate(pos){let score=0;for(let i=0;i<81;i++)if(pos.b[i])score+=pos.b[i].s*vals[pos.b[i].t];for(let s of [1,-1])for(let t of pos.h[s])score+=s*vals[t]*.85;return score}
+function computerMove(){let moves=legalMoves(state,-1);if(!moves.length){busy=false;$('status').textContent='Checkmate — you win!';return}let best=-Infinity,chosen=[];for(let m of moves){let n=apply(state,m),score=-evaluate(n);if($('level').value==='normal'){let replies=legalMoves(n,1);if(replies.length){let worst=Infinity;for(let r of replies){let after=apply(n,r);worst=Math.min(worst,-evaluate(after))}score=worst*.75+score*.25}if(inCheck(n,1))score+=45;if(m.prom)score+=25}score+=(Math.random()-.5)*($('level').value==='easy'?260:35);if(score>best){best=score;chosen=[m]}else if(score===best)chosen.push(m)}let m=chosen[Math.floor(Math.random()*chosen.length)];snapshot();moveText.push(notation(m,state));state=apply(state,m);busy=false;render();if(!legalMoves(state,1).length){$('status').textContent='Checkmate — computer wins!';busy=true}else if(inCheck(state,1))$('status').textContent='Check! Your king is under attack.'}
+function newGame(){state=initial();history=[];selected=null;drop=null;busy=false;flipped=false;moveText=[];render()}
+$('new').onclick=newGame;$('undo').onclick=()=>{if(!history.length||busy)return;let h=history.pop();state=h.state;moveText=h.moveText;selected=null;drop=null;render()};$('flip').onclick=()=>{flipped=!flipped;render()};$('style').onchange=render;
+newGame();
+})();
+</script></body></html>
