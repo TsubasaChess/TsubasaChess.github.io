@@ -43,7 +43,7 @@ const promote={R:'+R',B:'+B',S:'+S',N:'+N',L:'+L',P:'+P'};
 const demote={'+R':'R','+B':'B','+S':'S','+N':'N','+L':'L','+P':'P'};
 const vals={K:10000,R:950,B:850,G:600,S:500,N:360,L:300,P:100,'+R':1150,'+B':1050,'+S':620,'+N':620,'+L':620,'+P':620};
 let state,history=[],selected=null,drop=null,legal=[],busy=false,flipped=false,moveText=[];
-const initial=()=>{let b=Array(81).fill(null),back=['L','N','S','G','K','G','S','N','L'];for(let x=0;x<9;x++){b[x]={t:back[x],s:-1};b[9+x]={t:'P',s:-1};b[63+x]={t:'P',s:1};b[72+x]={t:back[x],s:1}}b[1]={t:'B',s:-1};b[7]={t:'R',s:-1};b[73]={t:'B',s:1};b[79]={t:'R',s:1};return {b,h:{1:[], '-1':[]},turn:1,ply:0}};
+const initial=()=>{let b=Array(81).fill(null),back=['L','N','S','G','K','G','S','N','L'];for(let x=0;x<9;x++){b[x]={t:back[x],s:-1};b[9+x]={t:'P',s:-1};b[63+x]={t:'P',s:1};b[72+x]={t:back[x],s:1}}b[10]={t:'B',s:-1};b[16]={t:'R',s:-1};b[64]={t:'R',s:1};b[70]={t:'B',s:1};return {b,h:{1:[], '-1':[]},turn:1,ply:0}};
 const xy=i=>[i%9,Math.floor(i/9)], idx=(x,y)=>y*9+x, inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9, zone=(s,y)=>s===1?y<=2:y>=6, dead=(t,s,y)=>{let r=s===1?y:8-y;return (['P','L'].includes(t)&&r===0)|| (['N'].includes(t)&&r<=1)};
 function attacks(pos,from){let p=pos.b[from], [x,y]=xy(from),f=p.s,forward=f===1?-1:1,t=p.t,base=demote[t]||t,dirs=[];
 if(base==='K')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
