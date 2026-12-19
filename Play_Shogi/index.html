@@ -34,6 +34,15 @@ button:hover,select:hover{border-color:var(--gold)}button.primary{background:#76
 <aside class="panel"><h2>Game</h2><p class="muted">You play Sente (bottom side). The computer plays Gote (top side). Captured pieces change sides and can be dropped back onto the board.</p><h3>Moves</h3><div class="moves" id="moves">Game started.</div><h3>Rules</h3><p class="muted">Shogi includes promotion, captures, piece drops, the two-pawn restriction (nifu), and restrictions against dropping immobile pieces. The computer only selects legal moves.</p></aside></div>
 </main>
 <script>
+window.addEventListener('error', function(e) {
+  var box = document.getElementById('status');
+  if (box) {
+    box.style.background = '#5b2020';
+    box.textContent = 'JavaScript error: ' + (e.message || 'unknown error') + (e.lineno ? ' (line ' + e.lineno + ')' : '');
+  }
+});
+</script>
+<script>
 (()=> {
 const $=id=>document.getElementById(id);
 const names={K:'King',R:'Rook',B:'Bishop',G:'Gold',S:'Silver',N:'Knight',L:'Lance',P:'Pawn'};
