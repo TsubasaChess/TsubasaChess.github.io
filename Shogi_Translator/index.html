@@ -45,9 +45,18 @@ select{min-width:105px}
 .piece.gote{transform:rotate(180deg)}
 .piece.promoted{color:#a32216}
 .coords{position:absolute;font:9px Arial;color:#5a4025;opacity:.8}
-.file-label{top:1px;right:2px}.rank-label{bottom:1px;left:2px}
+.file-label{top:1px;right:2px}.rank-label{bottom:1px;left:2px}.coord-pair{top:1px;right:2px;font-weight:bold;font-size:8px;color:#4a351e}
 .navigation{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
 .navigation button{padding:7px 11px}
+#playBtn{min-width:42px;font-size:16px}
+.piece.international{font-family:Georgia,serif;color:#5a3510;text-shadow:0 1px #fff3;font-size:clamp(23px,3.1vh,38px)}
+.piece.international.promoted{color:#a32216}
+.piece.international{background:linear-gradient(145deg,#ffe6a0,#e6b84f);border:1px solid #9a6b22;border-radius:5px;clip-path:none;width:78%;height:78%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px #0005;color:#5a3510;font-family:Georgia,serif;font-size:clamp(23px,3.1vh,38px)}
+.piece.international.promoted{color:#a32216}
+.piece.international svg{width:78%;height:78%;overflow:visible}
+.hand-piece.international-hand .piece-in-hand{display:inline}
+.copied{color:#8ee59c!important;font-weight:bold}
+.hand-piece.international-hand svg{width:25px;height:24px;vertical-align:middle}.hand-piece.international-hand{background:linear-gradient(145deg,#ffe6a0,#e6b84f);color:#5a3510;border:1px solid #9a6b22;border-radius:4px;padding:2px 5px}
 .voice-controls{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .voice-controls select{min-width:105px}
 .move-indicator{font-size:12px;color:var(--muted);min-width:100px;text-align:center}
@@ -87,11 +96,11 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
   <div class="left">
     <section class="panel kif-panel">
       <h2>Japanese KIF record</h2>
+      <div class="controls"><label for="pieceStyle">Pieces Set</label><select id="pieceStyle" onchange="changePieceStyle()"><option value="kanji" selected>Traditional</option><option value="international">International</option></select></div>
       <textarea id="input" placeholder="Paste your Japanese KIF game record here..."></textarea>
       <div class="controls">
         <button onclick="loadGame()">Load game</button>
-        <button class="secondary" onclick="translateGame()">Translate to English</button>
-        <label><input type="checkbox" id="includeClock"> Include clock times</label>
+        <label><input type="checkbox" id="includeClock"> Clock times</label>
         <button class="secondary" onclick="clearAll()">Clear</button>
       </div>
       <div id="loadStatus" class="status"></div>
@@ -100,22 +109,16 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
     <section class="panel translation-panel">
       <h2>English translation</h2>
       <textarea id="output" readonly placeholder="English translation will appear here..."></textarea>
-      <div class="controls"><button onclick="copyText('output','Translation copied!')">Copy translation</button></div>
+      <div class="controls"><button onclick="copyText('output','Translation copied!')">Copy translation</button><span id="copyStatus" class="status" aria-live="polite"></span></div>
     </section>
 
     <section class="panel sfen-panel">
       <h2>SFEN Generator</h2>
       <div class="sfen-row">
-        <label for="moveNumber">Move number</label>
-        <input id="moveNumber" type="number" min="1" value="12">
-        <label for="sideToMove">Side to move</label>
-        <select id="sideToMove"><option value="b">Black (Sente)</option><option value="w" selected>White (Gote)</option></select>
-        <button onclick="generateSFEN()">Generate SFEN</button>
-        <button class="secondary" onclick="generateSFENFromBoard()">SFEN from board</button>
         <button class="secondary" onclick="copyText('sfenOutput','SFEN copied!')">Copy SFEN</button>
       </div>
       <textarea id="sfenOutput" readonly placeholder="SFEN will appear here..."></textarea>
-      <div id="sfenStatus" class="status">Example: Move 12 + White means the position after 23 plies.</div>
+      <div id="sfenStatus" class="status"></div>
     </section>
   </div>
 
@@ -131,14 +134,13 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
       <div class="navigation">
         <button class="secondary" id="startBtn" onclick="goToPly(0)">|◀</button>
         <button class="secondary" id="prevBtn" onclick="stepPly(-1)">◀ Previous</button>
-        <div id="moveIndicator" class="move-indicator">Ply 0 / 0</div>
+        <button class="secondary" id="playBtn" onclick="togglePlayback()" disabled aria-label="Play">▶</button>
+        <div id="moveIndicator" class="move-indicator">Move 0 / 0</div>
         <button class="secondary" id="nextBtn" onclick="stepPly(1)" disabled>Next ▶</button>
         <button class="secondary" id="endBtn" onclick="goToPly(gameRecords.length)" disabled>▶|</button>
       </div>
       <div class="voice-controls">
-        <label><input type="checkbox" id="speakMoves"> Speak moves</label>
-        <label for="voiceLanguage">Voice language</label>
-        <select id="voiceLanguage"><option value="ja-JP">Japanese</option><option value="en-US" selected>English</option></select>
+        <label><input type="checkbox" id="speakMoves"> Speak moves (language follows Pieces Set)</label>
       </div>
       <div id="moveList" class="move-list"></div>
     </section>
@@ -149,272 +151,118 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
 
 <script>
 const rankChars=["","一","二","三","四","五","六","七","八","九"];
-const pieceNames={"玉":"K","王":"K","飛":"R","龍":"+R","竜":"+R","角":"B","馬":"+B","金":"G","銀":"S","成銀":"+S","全":"+S","桂":"N","成桂":"+N","圭":"+N","香":"L","成香":"+L","杏":"+L","歩":"P","成歩":"+P","と":"+P"};
-const englishPieces={K:"King",R:"Rook","+R":"Dragon",B:"Bishop","+B":"Horse",G:"Gold",S:"Silver","+S":"Promoted Silver",N:"Knight","+N":"Promoted Knight",L:"Lance","+L":"Promoted Lance",P:"Pawn","+P":"Tokin"};
-const headerNames={"開始日時":"Start time","終了日時":"End time","場所":"Platform","持ち時間":"Time control","手合割":"Handicap","初期局面":"Initial position","先手":"Sente","先手段級":"Sente rank","後手":"Gote","後手段級":"Gote rank"};
-const specials={"投了":"Resignation","詰み":"Checkmate","千日手":"Repetition draw","持将棋":"Impasse draw","切れ負け":"Loss on time","中断":"Game interrupted","反則負け":"Loss by illegal move","反則勝ち":"Win by illegal move","入玉勝ち":"Win by entering the king","不戦勝":"Win by default","不戦敗":"Loss by default"};
+const pieceNames={"玉":"K","王":"K","飛":"R","龍":"+R","竜":"+R","角":"B","馬":"+B","金":"G","銀":"S","成銀":"+S","全":"+S","圭":"+N","成桂":"+N","桂":"N","杏":"+L","成香":"+L","香":"L","と":"+P","成歩":"+P","歩":"P"};
+const englishPieces={K:"King",R:"Rook",B:"Bishop",G:"Gold General",S:"Silver General",N:"Knight",L:"Lance",P:"Pawn","+R":"Dragon King","+B":"Dragon Horse","+S":"Promoted Silver","+N":"Promoted Knight","+L":"Promoted Lance","+P":"Tokin"};
+const headerNames={"開始日時":"Start time","終了日時":"End time","場所":"Platform / Event","棋戦":"Platform / Event","持ち時間":"Time control","手合割":"Handicap","初期局面":"Initial position","先手":"Sente","先手段級":"Sente rank","後手":"Gote","後手段級":"Gote rank"};
+const specials={"投了":"Resignation","詰み":"Checkmate","千日手":"Repetition draw","持将棋":"Impasse draw","切れ負け":"Loss on time","時間切れ":"Loss on time","中断":"Game interrupted","反則負け":"Loss by illegal move","反則勝ち":"Win by illegal move","入玉勝ち":"Win by entering the king","不戦勝":"Win by default","不戦敗":"Loss by default","引き分け":"Draw","千日手引き分け":"Draw by repetition"};
 const handOrder=["R","B","G","S","N","L","P"];
-let gameRecords=[],snapshots=[initialState()],currentPly=0;
-
-function initialState(){
- const b=Array.from({length:10},()=>Array(10).fill(null));
- const back=["L","N","S","G","K","G","S","N","L"];
- for(let x=1;x<=9;x++){b[1][x]=back[9-x].toLowerCase();b[3][x]="p";b[9][x]=back[9-x];b[7][x]="P";}
- b[2][8]="r";b[2][2]="b";b[8][8]="B";b[8][2]="R";
- return {board:b,hands:{b:{R:0,B:0,G:0,S:0,N:0,L:0,P:0},w:{R:0,B:0,G:0,S:0,N:0,L:0,P:0}},side:"b"};
-}
-function cloneState(s){return {board:s.board.map(r=>r.slice()),hands:{b:{...s.hands.b},w:{...s.hands.w}},side:s.side};}
-function parseMove(line,previousDest){
- let text=line.replace(/\([^)]*\)\s*$/,"").replace(/\s/g,"");
- if(specials[text])return {special:specials[text],raw:text};
- const srcMatch=line.match(/\((\d)(\d)\)/);
- const source=srcMatch?{x:+srcMatch[1],y:+srcMatch[2]}:null;
- let dest;
- if(text.startsWith("同")){
-  if(!previousDest)throw Error("Cannot resolve 同 at "+line);
-  dest={...previousDest};text=text.slice(1);
- }else{
-  const f=text[0],r=text[1];
-  if(!/^[１-９]$/.test(f)||!rankChars.includes(r))throw Error("Cannot read destination square: "+line);
-  dest={x:"０１２３４５６７８９".indexOf(f),y:rankChars.indexOf(r)};
-  text=text.slice(2);
- }
- text=text.replace(/[右左直寄引上行]/g,"");
- let drop=text.endsWith("打");if(drop)text=text.slice(0,-1);
- let promote=false;
- if(text.endsWith("不成"))text=text.slice(0,-2);
- else if(text.endsWith("成")){promote=true;text=text.slice(0,-1);}
- let piece=pieceNames[text];
- if(!piece)throw Error("Unknown piece: "+line);
- if(promote&&!piece.startsWith("+"))piece="+"+piece;
- return {dest,source,piece,drop,promote,raw:line};
-}
+let gameRecords=[],snapshots=[initialState()],currentPly=0,playTimer=null,gameHeaders={};
+const $=id=>document.getElementById(id);
+function style(){return $('pieceStyle').value;}
+function changePieceStyle(){renderBoard();renderMoveList();translateGame();speakCurrentIfEnabled();}
+function initialState(handicap="平手"){const b=Array.from({length:10},()=>Array(10).fill(null));const back=["L","N","S","G","K","G","S","N","L"];for(let x=1;x<=9;x++){b[1][x]=back[9-x].toLowerCase();b[3][x]="p";b[9][x]=back[9-x];b[7][x]="P";}b[2][8]="r";b[2][2]="b";b[8][8]="B";b[8][2]="R";const remove={"香落ち":[[1,1]],"右香落ち":[[9,1]],"角落ち":[[2,2]],"飛車落ち":[[8,2]],"飛香落ち":[[8,2],[1,1]],"二枚落ち":[[8,2],[2,2]],"四枚落ち":[[8,2],[2,2],[1,1],[9,1]],"六枚落ち":[[8,2],[2,2],[1,1],[9,1],[2,1],[8,1]],"八枚落ち":[[8,2],[2,2],[1,1],[9,1],[2,1],[8,1],[3,1],[7,1]],"十枚落ち":[[8,2],[2,2],[1,1],[9,1],[2,1],[8,1],[3,1],[7,1],[4,1],[6,1]]};for(const [x,y] of (remove[handicap]||[]))b[y][x]=null;return{board:b,hands:{b:{R:0,B:0,G:0,S:0,N:0,L:0,P:0},w:{R:0,B:0,G:0,S:0,N:0,L:0,P:0}},side:"b"};}
+function cloneState(s){return{board:s.board.map(r=>r.slice()),hands:{b:{...s.hands.b},w:{...s.hands.w}},side:s.side};}
+function asciiDigits(v){return String(v).replace(/[０-９]/g,c=>String("０１２３４５６７８９".indexOf(c)));}
+function parseMove(line,previousDest){let raw=line.trim().replace(/^[▲△☗☖]\s*/u,"");if(specials[raw])return{special:specials[raw],raw};raw=raw.replace(/^[▲△☗☖]\s*/u,"");const sm=raw.match(/\(([0-9０-９])\s*([0-9０-９])\)/);const source=sm?{x:Number(asciiDigits(sm[1])),y:Number(asciiDigits(sm[2]))}:null;let t=raw.replace(/\([^)]*\)/g,"").replace(/[\s　]/g,"");let dest;if(t.startsWith("同")){if(!previousDest)throw Error("‘同’ cannot be resolved: "+line);dest={...previousDest};t=t.slice(1);}else{const f=Number(asciiDigits(t[0]||"")),ri=rankChars.indexOf(t[1]);if(!Number.isInteger(f)||f<1||f>9||ri<1)throw Error("Invalid destination square: "+line);dest={x:f,y:ri};t=t.slice(2);}t=t.replace(/[右左直寄引上行]/g,"");let drop=false;if(t.endsWith("打")){drop=true;t=t.slice(0,-1);}let promote=false,declinePromotion=false;if(t.endsWith("不成")){declinePromotion=true;t=t.slice(0,-2);}else if(t.endsWith("成")){promote=true;t=t.slice(0,-1);}let piece=pieceNames[t];if(!piece){const keys=Object.keys(pieceNames).sort((a,b)=>b.length-a.length);piece=keys.map(k=>[k,pieceNames[k]]).find(([k])=>t===k)?.[1];}if(!piece)throw Error("Unknown piece ‘"+t+"’ in: "+line);if(drop&&!source){}else if(!drop&&!source)throw Error("Missing source square in: "+line);if(source&&(source.x<1||source.x>9||source.y<1||source.y>9))throw Error("Invalid source square in: "+line);return{dest,source,piece,drop,promote,declinePromotion,raw:line};}
 function parseKif(){
- const lines=document.getElementById("input").value.replace(/\r/g,"").split("\n");
- const rec=[];let previousDest=null;
- for(const line0 of lines){
-  const line=line0.trim();const m=line.match(/^(\d+)\s+(.+)$/);if(!m)continue;
-  const ply=+m[1];let moveText=m[2].trim();
-  const tm=moveText.match(/\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/);
-  const clock=tm?tm[1]:"";
-  if(tm)moveText=moveText.slice(0,tm.index).trim();
-  const parsed=parseMove(moveText,previousDest);
-  if(parsed.dest)previousDest=parsed.dest;
-  rec.push({ply,parsed,clock,original:moveText});
+ const lines=$('input').value.replace(/\r/g,'').split('\n'),records=[],headers={};let previousDest=null,resultText='';
+ for(const line0 of lines){const line=line0.trim();if(!line)continue;
+  const h=line.match(/^([^：:]+)[：:](.*)$/);if(h&&!/^\d/.test(line)){headers[h[1].trim()]=h[2].trim();continue;}
+  const row=line.match(/^(\d+)[\s　]+(.+)$/);if(!row)continue;
+  const ply=Number(row[1]);let moveText=row[2].trim();
+  if(/^まで\d+手/.test(moveText)){const end=moveText.match(/^まで\d+手(?:で)?(.+)$/);if(end){const who=end[1];resultText=/先手の勝ち/.test(who)?'Sente wins':/後手の勝ち/.test(who)?'Gote wins':/引き分け/.test(who)?'Draw':who;}continue;}if(/^変化：/.test(moveText))continue;
+  const tm=moveText.match(/\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/);const clock=tm?tm[1]:'';if(tm)moveText=moveText.slice(0,tm.index).trim();
+  // KIF terminal markers (詰み, 投了, 切れ負け, etc.) are results, never board moves.
+  const terminal=Object.keys(specials).find(k=>moveText===k||moveText.startsWith(k+' ')||moveText.startsWith(k+'　'));
+  if(terminal){resultText=specials[terminal];continue;}
+  // Ignore a repeated copy of the same KIF record, but never confuse a result row with a move.
+  if(ply<=records.length&&records[ply-1]&&records[ply-1].original===moveText)continue;
+  let parsed;try{parsed=parseMove(moveText,previousDest);}catch(err){
+   // A numbered trailing annotation that is not a legal KIF move is shown as the game result.
+   if(records.length&&ply===records[records.length-1].ply+1){resultText=moveText;continue;}
+   throw err;
+  }
+  if(parsed.special){resultText=parsed.special;continue;}
+  if(ply!==records.length+1)throw Error('KIF move numbering is not continuous at '+ply);
+  if(parsed.dest)previousDest={...parsed.dest};records.push({ply,parsed,clock,original:moveText,rawLine:line});
  }
- return rec;
+ return{records,headers,resultText};
 }
-function demote(p){return p.replace("+","").toUpperCase();}
-function isWhite(p){return p===p.toLowerCase();}
-function sidePiece(p,side){let v=p.startsWith("+")?"+"+p.replace("+","").toUpperCase():p.toUpperCase();return side==="w"?v.toLowerCase():v;}
-function applyMove(state,m,ply){
- const {board,hands,side}=state,d=m.dest;
- if(m.drop){
-  if(board[d.y][d.x])throw Error("Drop onto occupied square at ply "+ply);
-  const p=m.piece.replace("+","").toUpperCase();
-  if(!hands[side][p])throw Error("No "+p+" in hand at ply "+ply);
-  hands[side][p]--;board[d.y][d.x]=sidePiece(p,side);
- }else{
-  if(!m.source)throw Error("Missing source square at ply "+ply);
-  const {x,y}=m.source,p=board[y][x];
-  if(!p)throw Error("Empty source square at ply "+ply);
-  if((side==="b"&&isWhite(p))||(side==="w"&&!isWhite(p)))throw Error("Wrong side to move at ply "+ply);
-  const captured=board[d.y][d.x];
-  if(captured){
-   if((side==="b"&&!isWhite(captured))||(side==="w"&&isWhite(captured)))throw Error("Own piece capture at ply "+ply);
-   hands[side][demote(captured)]++;
-  }
-  let moving=p;
-  if(m.promote){
-   if(p.startsWith("+")||["K","G"].includes(demote(p)))throw Error("Invalid promotion at ply "+ply);
-   moving=sidePiece("+"+demote(p),side);
-  }
-  board[y][x]=null;board[d.y][d.x]=moving;
- }
- state.side=side==="b"?"w":"b";
+function demote(p){return p.replace("+","").toUpperCase();}function isGote(p){return p===p.toLowerCase();}function sidePiece(p,side){const v=p.startsWith("+")?"+"+p.replace("+","").toUpperCase():p.toUpperCase();return side==="w"?v.toLowerCase():v;}
+function applyMove(state,m,ply){const {board,hands,side}=state,d=m.dest;if(!d||d.x<1||d.x>9||d.y<1||d.y>9)throw Error("Invalid destination at move "+ply);if(m.drop){const p=demote(m.piece);if(board[d.y][d.x])throw Error("Drop onto occupied square at move "+ply);if(!hands[side][p])throw Error("No "+englishPieces[p]+" in hand at move "+ply);hands[side][p]--;board[d.y][d.x]=sidePiece(p,side);m.captured=false;m.movingBefore=p;m.movingAfter=p;}else{const {x,y}=m.source,p=board[y][x];if(!p)throw Error("Empty source square "+x+y+" at move "+ply);if((side==="b"&&isGote(p))||(side==="w"&&!isGote(p)))throw Error("Wrong side to move at move "+ply);if(board[d.y][d.x]&&isGote(board[d.y][d.x])===isGote(p))throw Error("Own piece capture at move "+ply);const captured=board[d.y][d.x];m.captured=!!captured;m.capturedPiece=captured||null;if(captured)hands[side][demote(captured)]++;const before=demote(p);let moving=p;if(m.promote){if(p.startsWith("+")||["K","G"].includes(before))throw Error("Invalid promotion at move "+ply);moving=sidePiece("+"+before,side);}else if(m.declinePromotion&&p.startsWith("+"))throw Error("Already-promoted piece cannot decline promotion at move "+ply);if(m.piece!==before&&m.piece!==p&&m.piece!=="+"+before){throw Error("KIF piece does not match the piece on source square at move "+ply+" (expected "+before+")");}m.movingBefore=p;m.movingAfter=moving;board[y][x]=null;board[d.y][d.x]=moving;}state.side=side==="b"?"w":"b";}
+function loadGame(){stopPlayback();try{const {records,headers,resultText}=parseKif();if(!records.length)throw Error("No board moves found. Check the KIF record.");const state=initialState(headers["手合割"]||"平手"),next=[cloneState(state)];for(let i=0;i<records.length;i++){if(records[i].ply!==i+1)throw Error("KIF move numbering is not continuous at "+(i+1));applyMove(state,records[i].parsed,records[i].ply);records[i].side= i%2===0?"Sente":"Gote";records[i].sfen=stateToSFEN(state,i+1);next.push(cloneState(state));}gameRecords=records;snapshots=next;gameHeaders={...headers,__result:resultText};currentPly=0;renderBoard();renderMoveList();updateNavigation();$('loadStatus').textContent="Loaded "+records.length+" half-moves. Translation and SFEN are synchronized.";translateGame();updateSFEN();}catch(e){$('loadStatus').textContent="KIF error: "+e.message;}}
+// International pieces: distinct shogi-inspired silhouettes (chariot, official hat,
+// samurai helmets, horse head, spear and pointed pawn helmet). Promotion is marked in red.
+const svgIcons={
+ K:'<path d="M20 47h24l-3-8H23z"/><path d="M24 37c0-7 4-12 8-16 4 4 8 9 8 16z"/><path d="M32 7v9M27 11h10"/>',
+ R:'<path d="M13 18h38l-4 23H17z"/><path d="M18 18V9h8v9M38 18V9h8v9"/><circle cx="22" cy="47" r="5"/><circle cx="42" cy="47" r="5"/><path d="M22 41h20"/>',
+ B:'<path d="M10 28 32 8l22 20H10z"/><path d="M17 28h30l-4 18H21z"/><path d="M23 34h18M26 40h12"/>',
+ G:'<path d="M12 30 18 15l9 8 5-13 5 13 9-8 6 15-7 17H19z"/><path d="M23 34h18M27 41h10"/>',
+ S:'<path d="M12 32 18 17l9 8 5-13 5 13 9-8 6 15-7 15H19z"/><path d="M18 15c-7-8-1-14 7-10M46 15c7-8 1-14-7-10"/><path d="M24 35h16"/>',
+ N:'<path d="M16 48V29l8-5 3-13 9 10 10 2-4 9 3 16H16z"/><path d="m27 24 7 3M40 28l5-3M22 37h8"/>',
+ L:'<path d="M32 5 42 17 36 17 36 48 28 48 28 17 22 17z"/><path d="M22 48h20"/>',
+ P:'<path d="M32 7 47 25 42 47H22L17 25z"/><path d="M25 29h14M27 36h10"/>'
+};
+function pieceDisplay(p){
+ if(style()==="kanji")return pieceKanji(p);
+ const base=demote(p),path=svgIcons[base]||svgIcons.P;
+ return '<svg viewBox="0 0 64 58" aria-hidden="true"><g fill="#6b4518" stroke="#6b4518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+path+'</g>'+(p.startsWith("+")?'<path d="M7 7h15L7 22z" fill="#b3261e"/><path d="M10 11l8 0" stroke="#fff" stroke-width="2.5"/>':'')+'</svg>';
 }
-function loadGame(){
- try{
-  const parsed=parseKif().filter(r=>!r.parsed.special);
-  if(!parsed.length)throw Error("No board moves found. Check the KIF notation.");
-  const state=initialState();snapshots=[cloneState(state)];
-  for(let i=0;i<parsed.length;i++){
-   if(parsed[i].ply!==i+1)throw Error("KIF move numbering is not continuous at "+(i+1));
-   applyMove(state,parsed[i].parsed,parsed[i].ply);
-   snapshots.push(cloneState(state));
-  }
-  gameRecords=parsed;currentPly=0;renderBoard();renderMoveList();updateNavigation();
-  document.getElementById("loadStatus").textContent="Loaded "+gameRecords.length+" plies successfully.";
-  translateGame();
- }catch(e){document.getElementById("loadStatus").textContent="KIF error: "+e.message;}
+function pieceKanji(p){const b=demote(p),map={K:"王",R:"飛",B:"角",G:"金",S:"銀",N:"桂",L:"香",P:"歩"},prom={R:"龍",B:"馬",S:"全",N:"圭",L:"杏",P:"と"};return p.startsWith("+")?(prom[b]||map[b]):map[b];}
+function renderBoard(){const s=snapshots[currentPly];if(!s)return;const el=$('board');el.innerHTML="";for(let y=1;y<=9;y++)for(let x=9;x>=1;x--){const cell=document.createElement("div");cell.className="square";const p=s.board[y][x];if(p){const q=document.createElement("div");q.className="piece"+(isGote(p)?" gote":"")+(p.startsWith("+")?" promoted":"")+(style()==="international"?" international":"");if(style()==="international")q.innerHTML=pieceDisplay(p);else q.textContent=pieceDisplay(p);cell.appendChild(q);}if(style()==="international"){const c=document.createElement("span");c.className="coords coord-pair";c.textContent=String(x)+String(y);cell.appendChild(c);}else{const f=document.createElement("span");f.className="coords file-label";f.textContent=x;cell.appendChild(f);const r=document.createElement("span");r.className="coords rank-label";r.textContent=rankChars[y];cell.appendChild(r);}el.appendChild(cell);}renderHand("goteHand",s.hands.w,"Gote hand");renderHand("senteHand",s.hands.b,"Sente hand");$('turnLabel').textContent="To move: "+(s.side==="b"?"Sente":"Gote");updateSFEN();}
+function renderHand(id,hand,title){const el=$(id);el.innerHTML='<span class="hand-title">'+title+'</span>';let any=false;for(const p of handOrder)if(hand[p]>0){any=true;const item=document.createElement("span");item.className="hand-piece"+(style()==="international"?" international-hand":"");if(style()==="international")item.innerHTML=pieceDisplay(p);else item.textContent=pieceDisplay(p);const count=document.createElement("span");count.textContent=" × "+hand[p];item.appendChild(count);el.appendChild(item);}if(!any){const e=document.createElement("span");e.className="muted";e.textContent="—";el.appendChild(e);}}
+function internationalNotation(m){const b=demote(m.piece),code=m.movingBefore&&String(m.movingBefore).startsWith("+")?"+"+b:(m.piece.startsWith("+")?m.piece:b),dest=""+m.dest.x+m.dest.y;if(m.drop)return b+"*"+dest;return code+"("+m.source.x+m.source.y+")"+(m.captured?"x":"-")+dest+(m.promote?"+":m.declinePromotion?"=":"");}
+function traditionalEnglishNotation(m){
+ const full=englishPieces[m.movingBefore||m.piece]||englishPieces[m.piece]||"Piece";
+ const dest=["","１","２","３","４","５","６","７","８","９"][m.dest.x]+rankChars[m.dest.y];
+ const source=m.source?" from "+m.source.x+m.source.y:"";
+ if(m.drop)return full+" drops on "+dest+".";
+ let verb=m.captured?" captures on ":" to ";
+ let out=full+source+verb+dest;
+ if(m.promote)out+=", promotes";
+ if(m.declinePromotion)out+=", without promotion";
+ return out+".";
 }
-function renderBoard(){
- const s=snapshots[currentPly];if(!s)return;
- const boardEl=document.getElementById("board");boardEl.innerHTML="";
- for(let y=1;y<=9;y++)for(let x=9;x>=1;x--){
-  const cell=document.createElement("div");cell.className="square";
-  const p=s.board[y][x];
-  if(p){
-   const el=document.createElement("div");el.className="piece"+(isWhite(p)?" gote":"")+(p.startsWith("+")?" promoted":"");
-   el.textContent=pieceKanji(p);cell.appendChild(el);
-  }
-  const f=document.createElement("span");f.className="coords file-label";f.textContent=x;cell.appendChild(f);
-  const r=document.createElement("span");r.className="coords rank-label";r.textContent=rankChars[y];cell.appendChild(r);
-  boardEl.appendChild(cell);
- }
- renderHand("goteHand",s.hands.w,"Gote hand");renderHand("senteHand",s.hands.b,"Sente hand");
- document.getElementById("turnLabel").textContent="To move: "+(s.side==="b"?"Sente (Black)":"Gote (White)");
-}
-function pieceKanji(p){
- const base=p.replace("+","").toUpperCase();
- const map={K:"王",R:"飛",B:"角",G:"金",S:"銀",N:"桂",L:"香",P:"歩"};
- const promoted={R:"龍",B:"馬",S:"全",N:"圭",L:"杏",P:"と"};
- return p.startsWith("+")?(promoted[base]||map[base]):map[base];
-}
-function renderHand(id,hand,title){
- const el=document.getElementById(id);el.innerHTML='<span class="hand-title">'+title+'</span>';
- let any=false;
- for(const p of handOrder){if(hand[p]>0){any=true;const item=document.createElement("span");item.className="hand-piece";item.textContent=pieceKanji(p)+" × "+hand[p];el.appendChild(item);}}
- if(!any){const empty=document.createElement("span");empty.className="muted";empty.textContent="—";el.appendChild(empty);}
-}
-function renderMoveList(){
- const el=document.getElementById("moveList");el.innerHTML="";
- const zero=document.createElement("button");zero.className="move-chip"+(currentPly===0?" active":"");zero.textContent="Start";zero.onclick=()=>goToPly(0);el.appendChild(zero);
- gameRecords.forEach((r,i)=>{
-  const b=document.createElement("button");b.className="move-chip"+(currentPly===i+1?" active":"");
-  b.textContent=r.ply+". "+r.original;b.title="Go to ply "+r.ply;b.onclick=()=>goToPly(i+1);el.appendChild(b);
- });
-}
-function goToPly(n){if(!snapshots.length)return;const oldPly=currentPly;currentPly=Math.max(0,Math.min(gameRecords.length,n));renderBoard();renderMoveList();updateNavigation();if(currentPly!==oldPly&&currentPly>0)speakMove(currentPly-1);}
+function renderMoveList(){const el=$('moveList');el.innerHTML="";const z=document.createElement("button");z.className="move-chip"+(currentPly===0?" active":"");z.textContent="Start";z.onclick=()=>goToPly(0);el.appendChild(z);gameRecords.forEach((r,i)=>{const b=document.createElement("button");b.className="move-chip"+(currentPly===i+1?" active":"");b.textContent=(i+1)+". "+(style()==="international"?internationalNotation(r.parsed):r.original);b.title="Go to half-move "+(i+1);b.onclick=()=>goToPly(i+1);el.appendChild(b);});}
+function goToPly(n,fromPlayback=false){if(!snapshots.length)return;if(!fromPlayback)stopPlayback();const old=currentPly;currentPly=Math.max(0,Math.min(gameRecords.length,n));renderBoard();renderMoveList();updateNavigation();if(currentPly!==old&&currentPly>0)speakMove(currentPly-1);}
 function stepPly(d){goToPly(currentPly+d);}
-function japanesePieceReading(piece){
- const readings={K:"おうしょう",R:"ひしゃ",B:"かくぎょう",G:"きんしょう",S:"ぎんしょう",N:"けいま",L:"きょうしゃ",P:"ふひょう", "+R":"りゅうおう", "+B":"りゅうま", "+S":"なりぎん", "+N":"なりけい", "+L":"なりきょう", "+P":"ときん"};
- return readings[piece]||"";
+function updateNavigation(){const total=gameRecords.length;$('moveIndicator').textContent="Half-move "+currentPly+" / "+total;$('playBtn').disabled=!total;for(const id of ["startBtn","prevBtn","nextBtn","endBtn"])$(id).disabled=!total;$('startBtn').disabled=currentPly===0||!total;$('prevBtn').disabled=currentPly===0||!total;$('nextBtn').disabled=currentPly===total||!total;$('endBtn').disabled=currentPly===total||!total;}
+function japanesePieceReading(p){return({K:"玉将",R:"飛車",B:"角行",G:"金将",S:"銀将",N:"桂馬",L:"香車",P:"歩兵","+R":"竜王","+B":"竜馬","+S":"成銀","+N":"成桂","+L":"成香","+P":"と金"})[p]||"";}
+function japaneseMoveSpeech(r){const m=r.parsed;if(m.special)return m.special;const same=r.original.startsWith("同");const sq=same?"どう":(["","１","２","３","４","５","６","７","８","９"][m.dest.x]+["","一","二","三","四","五","六","七","八","九"][m.dest.y]);const p=m.movingBefore&&String(m.movingBefore).startsWith("+")?"+"+demote(m.movingBefore):(m.promote?m.piece:m.piece);return sq+japanesePieceReading(p)+(m.drop?"打":"")+(m.promote?"成":m.declinePromotion?"不成":"");}
+function speakMove(i){if(!$('speakMoves').checked||!gameRecords[i])return;if(!('speechSynthesis'in window)){ $('loadStatus').textContent="Speech synthesis is not supported by this browser.";return;}const r=gameRecords[i],m=r.parsed,international=style()==="international";let phrase;if(!international)phrase=japaneseMoveSpeech(r);else{const p=m.movingBefore&&String(m.movingBefore).startsWith("+")?"+"+demote(m.movingBefore):m.piece.startsWith("+")?m.piece:demote(m.piece);const name=englishPieces[p]||englishPieces[demote(p)];const sq=q=>q.x+""+q.y;if(m.drop)phrase=name+" drops on "+sq(m.dest)+".";else phrase=name+" from "+sq(m.source)+(m.captured?" captures on ":" to ")+sq(m.dest)+".";if(m.promote)phrase=phrase.replace(/\.$/,", promotes.");if(m.declinePromotion)phrase=phrase.replace(/\.$/,", without promotion.");}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(phrase);u.lang=international?"en-US":"ja-JP";u.rate=international?.9:.85;window.speechSynthesis.speak(u);}
+function speakCurrentIfEnabled(){if(currentPly>0)speakMove(currentPly-1);}
+function stopPlayback(){if(playTimer){clearInterval(playTimer);playTimer=null;}const b=$('playBtn');if(b){b.textContent="▶";b.setAttribute("aria-label","Play");}}
+function togglePlayback(){if(playTimer){stopPlayback();return;}if(!gameRecords.length)return;if(currentPly>=gameRecords.length)goToPly(0);$('playBtn').textContent="Ⅱ";$('playBtn').setAttribute("aria-label","Pause");playTimer=setInterval(()=>{if(currentPly>=gameRecords.length){stopPlayback();return;}goToPly(currentPly+1,true);if(currentPly>=gameRecords.length)stopPlayback();},3000);}
+function headerValue(k,v){if(k==="場所"&&v==="将棋ウォーズ")return"Shogi Wars";if(k==="手合割"&&v==="平手")return"Even game";if(k==="初期局面"&&v==="通常")return"Standard position";if(k==="持ち時間"){let m=v.match(/(\d+)分切れ負け/);if(m)return m[1]+"-minute sudden death";m=v.match(/(\d+)分\+(\d+)秒/);if(m)return m[1]+" minutes + "+m[2]+" seconds per move";}return v.replace(/(\d+)級/g,"$1-kyu").replace(/(\d+)段/g,"$1-dan");}
+function playerHeaderParts(v){
+ const value=String(v||"").trim();
+ const wrapped=value.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);
+ if(wrapped)return{name:wrapped[1].trim(),rank:translateRank(wrapped[2].trim())};
+ const rankPattern=/(初段|[二三四五六七八九十]+段|[0-9０-９]+級)/;
+ const m=value.match(rankPattern);
+ if(m){const name=(value.slice(0,m.index)+value.slice(m.index+m[0].length)).trim();return{name,rank:translateRank(m[0])};}
+ return{name:value,rank:""};
 }
-function japaneseNumberReading(n){
- return ["","いち","に","さん","よん","ご","ろく","なな","はち","きゅう"][n]||String(n);
+function translateRank(rank){
+ const r=String(rank||"").trim();
+ const kanjiDan={初段:"1-dan",二段:"2-dan",三段:"3-dan",四段:"4-dan",五段:"5-dan",六段:"6-dan",七段:"7-dan",八段:"8-dan",九段:"9-dan",十段:"10-dan"};
+ if(kanjiDan[r])return kanjiDan[r];
+ const ascii=asciiDigits(r);
+ let m=ascii.match(/^(\d+)級$/);if(m)return m[1]+"-kyu";
+ m=ascii.match(/^(\d+)段$/);if(m)return m[1]+"-dan";
+ return headerValue("",r);
 }
-function japaneseMoveSpeech(record){
- const m=record.parsed;
- if(m.special)return record.original;
- const original=record.original.replace(/\s*\(\s*\d+\s*\)\s*$/,"" ).trim();
- const same=original.startsWith("同");
- const square=same?"どう":japaneseNumberReading(m.dest.x)+japaneseNumberReading(m.dest.y);
- const base=m.piece.replace("+","");
- const piece=m.promote?japanesePieceReading(base)+"なり":japanesePieceReading(m.piece);
- return square+piece+(m.drop?"うち":"");
-}
-function speakMove(index){
- if(!document.getElementById("speakMoves").checked||!gameRecords[index])return;
- if(!("speechSynthesis" in window)){document.getElementById("loadStatus").textContent="Speech synthesis is not supported by this browser.";return;}
- const lang=document.getElementById("voiceLanguage").value,record=gameRecords[index],m=record.parsed;
- let phrase;
- if(lang==="ja-JP"){
-  phrase=japaneseMoveSpeech(record);
- }else{
-  const piece=englishPieces[m.piece]||m.piece;
-  const dest=m.dest?m.dest.x+" "+"abcdefghi"[m.dest.y-1]:"";
-  const source=m.source?" from "+m.source.x+" "+"abcdefghi"[m.source.y-1]:"";
-  phrase=m.drop?piece+" drop on "+dest:piece+source+" to "+dest;
-  if(m.promote)phrase+=", promoting";
- }
- window.speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(phrase);utterance.lang=lang;utterance.rate=lang==="ja-JP"?0.85:0.9;
- window.speechSynthesis.speak(utterance);
-}
-function updateNavigation(){
- const total=gameRecords.length;
- document.getElementById("moveIndicator").textContent="Ply "+currentPly+" / "+total;
- for(const id of ["startBtn","prevBtn","nextBtn","endBtn"])document.getElementById(id).disabled=!total;
- document.getElementById("startBtn").disabled=currentPly===0||!total;
- document.getElementById("prevBtn").disabled=currentPly===0||!total;
- document.getElementById("nextBtn").disabled=currentPly===total||!total;
- document.getElementById("endBtn").disabled=currentPly===total||!total;
-}
-function translateGame(){
- const input=document.getElementById("input").value,lines=input.replace(/\r/g,"").split("\n"),out=[];
- const headers={"開始日時":"Start time","終了日時":"End time","場所":"Platform","持ち時間":"Time control","手合割":"Handicap","初期局面":"Initial position","先手":"Sente","先手段級":"Sente rank","後手":"Gote","後手段級":"Gote rank"};
- const rows=new Map();let total=0,previous=null;
- for(const line0 of lines){
-  const line=line0.trim();if(!line)continue;
-  const h=line.match(/^([^：:]+)[：:]\s*(.*)$/);
-  if(h&&!/^\d+$/.test(h[1])){if(headers[h[1]])out.push(headers[h[1]]+": "+headerValue(h[1],h[2]));continue;}
-  const m=line.match(/^(\d+)\s+(.+)$/);if(!m)continue;
-  const ply=+m[1];let move=m[2].trim(),clock="";
-  const tm=move.match(/\(\s*(\d+:\d+\/\d+:\d+:\d+)\s*\)\s*$/);
-  if(tm){clock=tm[1];move=move.slice(0,tm.index).trim();}
-  let parsed;
-  try{parsed=parseMove(move,previous);}catch(e){continue;}
-  if(parsed.dest)previous=parsed.dest;
-  if(parsed.special)continue;
-  total++;
-  const side=ply%2?"sente":"gote",n=Math.ceil(ply/2);
-  if(!rows.has(n))rows.set(n,{sente:"",gote:""});
-  const piece=englishPieces[parsed.piece]||parsed.piece;
-  const dest=parsed.dest.x+"abcdefghi"[parsed.dest.y-1];
-  const src=parsed.source?" ("+parsed.source.x+"abcdefghi"[parsed.source.y-1]+")":"";
-  const notation=piece+(parsed.drop?"*":"-")+dest+src;
-  rows.get(n)[side]=notation+(document.getElementById("includeClock").checked&&clock?" ["+clock+"]":"");
- }
- out.push("", "Move  Sente".padEnd(25)+"Gote", "----  "+"-".repeat(19)+"----");
- for(const [n,r] of rows)out.push(String(n).padEnd(6)+r.sente.padEnd(19)+r.gote);
- out.push("","Total plies: "+total);
- document.getElementById("output").value=out.join("\n");
-}
-function headerValue(k,v){
- if(k==="場所"&&v==="将棋ウォーズ")return "Shogi Wars";
- if(k==="手合割"&&v==="平手")return "Even game";
- if(k==="初期局面"&&v==="通常")return "Standard position";
- return v.replace(/(\d+)級/g,"$1-kyu").replace(/(\d+)段/g,"$1-dan");
-}
-function generateSFEN(){
- const moveNo=Number(document.getElementById("moveNumber").value),side=document.getElementById("sideToMove").value;
- const status=document.getElementById("sfenStatus");status.textContent="";
- if(!Number.isInteger(moveNo)||moveNo<1){status.textContent="Enter a move number of 1 or higher.";return;}
- // SFEN move count: b 12 = before Sente's 12th move; w 12 = before Gote's 12th move.
- const ply=(moveNo-1)*2+(side==="w"?1:0);
- if(ply>=snapshots.length){status.textContent="This position is beyond the currently loaded game.";return;}
- const s=snapshots[ply],position=boardToSFEN(s.board),hands=handsToSFEN(s.hands);
- document.getElementById("sfenOutput").value=position+" "+side+" "+hands+" "+moveNo;
- status.textContent="Generated after "+ply+" plies. Side to move: "+(side==="b"?"Sente (Black)":"Gote (White)")+".";
-}
-function generateSFENFromBoard(){
- const s=snapshots[currentPly];if(!s)return;
- const moveNo=Math.floor(currentPly/2)+1,side=s.side;
- document.getElementById("sfenOutput").value=boardToSFEN(s.board)+" "+side+" "+handsToSFEN(s.hands)+" "+moveNo;
- document.getElementById("moveNumber").value=moveNo;
- document.getElementById("sideToMove").value=side;
- document.getElementById("sfenStatus").textContent="SFEN generated from the current board position ("+currentPly+" plies).";
-}
-function boardToSFEN(b){
- const rows=[];
- for(let y=1;y<=9;y++){let row="",empty=0;for(let x=9;x>=1;x--){const p=b[y][x];if(!p){empty++;continue;}if(empty){row+=empty;empty=0;}row+=p;}if(empty)row+=empty;rows.push(row);}
- return rows.join("/");
-}
-function handsToSFEN(h){
- let s="";for(const side of ["b","w"])for(const p of handOrder){const n=h[side][p];if(n)s+=(n>1?n:"")+(side==="b"?p:p.toLowerCase());}
- return s||"-";
-}
-async function copyText(id,msg){
- const value=document.getElementById(id).value;if(!value){alert("Nothing to copy.");return;}
- try{await navigator.clipboard.writeText(value);}catch(e){const t=document.createElement("textarea");t.value=value;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();}
- alert(msg);
-}
-function clearAll(){
- document.getElementById("input").value="";document.getElementById("output").value="";
- document.getElementById("sfenOutput").value="";document.getElementById("loadStatus").textContent="";
- document.getElementById("sfenStatus").textContent="";gameRecords=[];snapshots=[initialState()];currentPly=0;
- renderBoard();renderMoveList();updateNavigation();
-}
-// Left/right arrows replay the game. Do not intercept keys while typing in a field.
-document.addEventListener("keydown",event=>{
- if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
- const target=event.target;
- if(target&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return;
- event.preventDefault();stepPly(event.key==="ArrowRight"?1:-1);
-});
-// Always show the standard starting position on a fresh page load.
-renderBoard();renderMoveList();updateNavigation();
+function translateGame(){if(!gameRecords.length)return;const out=[];for(const [k,v] of Object.entries(gameHeaders)){if(k==="先手"||k==="後手"){const who=k==="先手"?"Sente":"Gote";const player=playerHeaderParts(v);out.push(who+": "+player.name);if(player.rank)out.push(who+" rank: "+player.rank);}else if(headerNames[k])out.push(headerNames[k]+": "+headerValue(k,v));}if(out.length)out.push("");gameRecords.forEach((r,i)=>{const notation=internationalNotation(r.parsed);const clock=$('includeClock').checked&&r.clock?" ["+r.clock+"]":"";out.push((i+1)+"."+notation+clock);});if(gameHeaders.__result)out.push("","Result: "+gameHeaders.__result);out.push("","Total half-moves: "+gameRecords.length);$('output').value=out.join("\n");}
+function stateToSFEN(s,moveNo){return boardToSFEN(s.board)+" "+s.side+" "+handsToSFEN(s.hands)+" "+moveNo;}
+function boardToSFEN(b){const rows=[];for(let y=1;y<=9;y++){let row="",empty=0;for(let x=9;x>=1;x--){const p=b[y][x];if(!p){empty++;continue;}if(empty){row+=empty;empty=0;}row+=p;}if(empty)row+=empty;rows.push(row);}return rows.join("/");}
+function handsToSFEN(h){let out="";for(const side of ["b","w"])for(const p of handOrder){const n=h[side][p];if(n)out+=(n>1?n:"")+(side==="b"?p:p.toLowerCase());}return out||"-";}
+function updateSFEN(){const s=snapshots[currentPly];if(!s)return;$('sfenOutput').value=stateToSFEN(s,currentPly+1);$('sfenStatus').textContent="Live position · after "+currentPly+" half-moves";}
+async function copyText(id,msg){const value=$(id).value;const status=$(id==="output"?"copyStatus":"sfenStatus");if(!value){status.textContent="Nothing to copy.";return;}try{await navigator.clipboard.writeText(value);}catch(e){const t=document.createElement("textarea");t.value=value;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();}if(status){status.textContent="Copied!";status.classList.add("copied");setTimeout(()=>{status.textContent="";status.classList.remove("copied");},2200);}else if(id==="output")$('loadStatus').textContent="Translation copied!";}
+function clearAll(){stopPlayback();$('input').value="";$('output').value="";$('loadStatus').textContent="";$('sfenStatus').textContent="";gameRecords=[];gameHeaders={};snapshots=[initialState()];currentPly=0;updateSFEN();renderBoard();renderMoveList();updateNavigation();}
+$('includeClock').addEventListener('change',translateGame);
+document.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key))return;const t=e.target;if(t&&(t.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(t.tagName)))return;e.preventDefault();stepPly(e.key==="ArrowRight"?1:-1);});
+renderBoard();renderMoveList();updateNavigation();updateSFEN();
+
 </script>
 </body>
 </html>
