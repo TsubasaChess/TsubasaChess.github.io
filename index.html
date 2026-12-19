@@ -6,115 +6,22 @@
 <meta name="theme-color" content="#101827">
 <title>TsubasaChess Tools</title>
 <style>
-:root {
-  color-scheme: dark;
-  --bg: #101827;
-  --panel: #1b293b;
-  --panel-hover: #24364c;
-  --text: #edf2f7;
-  --muted: #a8b5c5;
-  --accent: #e6a84b;
-  --border: #35465b;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
-body {
-  min-height: 100vh;
-  background: radial-gradient(ellipse at top, #1a2a40 0%, var(--bg) 62%);
-  color: var(--text);
-  font-family: Arial, Helvetica, sans-serif;
-  padding: 34px 28px 22px;
-}
-.page { width: min(1500px, 100%); margin: 0 auto; }
-header { text-align: center; margin: 4px 0 34px; }
-h1 {
-  margin: 0;
-  color: var(--accent);
-  font-size: clamp(29px, 4vw, 42px);
-  letter-spacing: .4px;
-}
-.subtitle { margin-top: 10px; color: var(--muted); font-size: 14px; }
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(145px, 1fr));
-  gap: 18px;
-}
-.tile {
-  min-height: 145px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: linear-gradient(145deg, #1d2c40, var(--panel));
-  box-shadow: 0 8px 22px #00000020;
-}
-a.tile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  color: var(--text);
-  text-decoration: none;
-  font-size: 18px;
-  font-weight: 700;
-  text-align: center;
-  transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
-}
-a.tile:hover, a.tile:focus-visible {
-  outline: none;
-  transform: translateY(-3px);
-  border-color: var(--accent);
-  background: linear-gradient(145deg, #2b3d53, var(--panel-hover));
-  box-shadow: 0 12px 26px #00000035;
-}
-.tile .tile-title { color: var(--accent); }
-.tile.empty { background: #17243699; box-shadow: none; }
-footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
-@media (max-width: 1050px) {
-  body { padding: 26px 20px; }
-  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto; }
-}
-@media (max-width: 650px) {
-  body { padding: 22px 14px; }
-  header { margin-bottom: 24px; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .tile { min-height: 120px; }
-  a.tile { font-size: 16px; }
-}
-@media (max-width: 390px) {
-  .tiles { grid-template-columns: 1fr; }
-}
-</style>
-</head>
-<body>
-<main class="page">
-  <header>
-    <h1>TsubasaChess Tools</h1>
-    <div class="subtitle">Online tools for chess and shogi players</div>
-  </header>
-
-  <section class="tiles" aria-label="Tools">
-    <a class="tile" href="./Shogi_Translator/" aria-label="Open Shogi Translator">
-      <span class="tile-title">Shogi Translator</span>
-    </a>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-    <div class="tile empty" aria-label="Empty tool slot"></div>
-  </section>
-
-  <footer>TsubasaChess</footer>
-</main>
-</body>
-</html>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--panel-hover:#24364c;--text:#edf2f7;--muted:#a8b5c5;--accent:#e6a84b;--border:#35465b}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{min-height:100vh;background:radial-gradient(ellipse at top,#1a2a40 0%,var(--bg) 62%);color:var(--text);font-family:Arial,Helvetica,sans-serif;padding:34px 28px 22px}
+.page{width:min(1500px,100%);margin:0 auto}header{text-align:center;margin:4px 0 34px}h1{margin:0;color:var(--accent);font-size:clamp(29px,4vw,42px);letter-spacing:.4px}.subtitle{margin-top:10px;color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(3,minmax(145px,1fr));gap:18px}.tile{min-height:145px;border:1px solid var(--border);border-radius:13px;background:linear-gradient(145deg,#1d2c40,var(--panel));box-shadow:0 8px 22px #00000020}
+a.tile{display:flex;align-items:center;justify-content:center;padding:18px;color:var(--text);text-decoration:none;font-size:18px;font-weight:700;text-align:center;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
+a.tile:hover,a.tile:focus-visible{outline:none;transform:translateY(-3px);border-color:var(--accent);background:linear-gradient(145deg,#2b3d53,var(--panel-hover));box-shadow:0 12px 26px #00000035}.tile .tile-title{color:var(--accent)}.tile.empty{background:#17243699;box-shadow:none}
+footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:1050px){body{padding:26px 20px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}}
+@media(max-width:650px){body{padding:22px 14px}header{margin-bottom:24px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{min-height:120px}a.tile{font-size:16px}}
+@media(max-width:390px){.tiles{grid-template-columns:1fr}}
+</style></head>
+<body><main class="page"><header><h1>TsubasaChess Tools</h1><div class="subtitle">Online tools for chess and shogi players</div></header>
+<section class="tiles" aria-label="Tools">
+<a class="tile" href="./Shogi_Translator/" aria-label="Open Shogi Translator"><span class="tile-title">Shogi Translator</span></a>
+<a class="tile" href="./Play_Shogi/" aria-label="Open Play Shogi"><span class="tile-title">Play Shogi</span></a>
+<div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div>
+<div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div>
+<div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div><div class="tile empty" aria-label="Empty tool slot"></div>
+</section><footer>TsubasaChess</footer></main></body></html>
