@@ -287,13 +287,30 @@ function renderMoveList(){
 }
 function goToPly(n){if(!snapshots.length)return;const oldPly=currentPly;currentPly=Math.max(0,Math.min(gameRecords.length,n));renderBoard();renderMoveList();updateNavigation();if(currentPly!==oldPly&&currentPly>0)speakMove(currentPly-1);}
 function stepPly(d){goToPly(currentPly+d);}
+function japanesePieceReading(piece){
+ const readings={K:"おうしょう",R:"ひしゃ",B:"かくぎょう",G:"きんしょう",S:"ぎんしょう",N:"けいま",L:"きょうしゃ",P:"ふひょう", "+R":"りゅうおう", "+B":"りゅうま", "+S":"なりぎん", "+N":"なりけい", "+L":"なりきょう", "+P":"ときん"};
+ return readings[piece]||"";
+}
+function japaneseNumberReading(n){
+ return ["","いち","に","さん","よん","ご","ろく","なな","はち","きゅう"][n]||String(n);
+}
+function japaneseMoveSpeech(record){
+ const m=record.parsed;
+ if(m.special)return record.original;
+ const original=record.original.replace(/\s*\(\s*\d+\s*\)\s*$/,"" ).trim();
+ const same=original.startsWith("同");
+ const square=same?"どう":japaneseNumberReading(m.dest.x)+japaneseNumberReading(m.dest.y);
+ const base=m.piece.replace("+","");
+ const piece=m.promote?japanesePieceReading(base)+"なり":japanesePieceReading(m.piece);
+ return square+piece+(m.drop?"うち":"");
+}
 function speakMove(index){
  if(!document.getElementById("speakMoves").checked||!gameRecords[index])return;
  if(!("speechSynthesis" in window)){document.getElementById("loadStatus").textContent="Speech synthesis is not supported by this browser.";return;}
  const lang=document.getElementById("voiceLanguage").value,record=gameRecords[index],m=record.parsed;
  let phrase;
  if(lang==="ja-JP"){
-  phrase=record.original.replace(/\s*\(\s*\d+\s*\)\s*$/,"").trim();
+  phrase=japaneseMoveSpeech(record);
  }else{
   const piece=englishPieces[m.piece]||m.piece;
   const dest=m.dest?m.dest.x+" "+"abcdefghi"[m.dest.y-1]:"";
@@ -302,7 +319,7 @@ function speakMove(index){
   if(m.promote)phrase+=", promoting";
  }
  window.speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(phrase);utterance.lang=lang;utterance.rate=0.9;
+ const utterance=new SpeechSynthesisUtterance(phrase);utterance.lang=lang;utterance.rate=lang==="ja-JP"?0.85:0.9;
  window.speechSynthesis.speak(utterance);
 }
 function updateNavigation(){
