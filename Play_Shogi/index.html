@@ -12,8 +12,8 @@ a{color:var(--gold)}.layout{display:grid;grid-template-columns:minmax(300px,620p
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 button,select{background:#26374c;color:var(--text);border:1px solid #53647a;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
 button:hover,select:hover{border-color:var(--gold)}button.primary{background:#76501f;border-color:var(--gold)}
-.board-wrap{width:100%;max-width:590px;margin:auto}.board{display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1;background:#d7ad68;border:5px solid #79502b;box-shadow:0 5px 16px #0005}
-.cell{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;background:#e8c58a;border:1px solid #9a713e;color:#17120c;font-family:serif;font-size:clamp(20px,4vw,42px);font-weight:bold;cursor:pointer;user-select:none;padding:0}
+.board-wrap{width:100%;max-width:590px;margin:auto}.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));aspect-ratio:1;width:100%;height:auto;min-height:0;background:#d7ad68;border:5px solid #79502b;box-shadow:0 5px 16px #0005}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:#e8c58a;border:1px solid #9a713e;color:#17120c;font-family:serif;font-size:clamp(20px,4vw,42px);font-weight:bold;cursor:pointer;user-select:none;padding:0}
 .cell.selected{background:#f4df61}.cell.target:after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#286d42aa}.cell.capture:after{content:"";position:absolute;inset:5%;border:3px solid #286d42aa;border-radius:50%}
 .piece{display:block;line-height:1;transform:scaleX(.9);text-shadow:0 1px 0 #fff6}.piece.promoted{color:#a32216}
 .coords{position:absolute;font:9px Arial;color:#79502b;right:2px;bottom:1px;opacity:.7}
@@ -52,7 +52,7 @@ const promote={R:'+R',B:'+B',S:'+S',N:'+N',L:'+L',P:'+P'};
 const demote={'+R':'R','+B':'B','+S':'S','+N':'N','+L':'L','+P':'P'};
 const vals={K:10000,R:950,B:850,G:600,S:500,N:360,L:300,P:100,'+R':1150,'+B':1050,'+S':620,'+N':620,'+L':620,'+P':620};
 let state,history=[],selected=null,drop=null,legal=[],busy=false,flipped=false,moveText=[];
-const initial=()=>{let b=Array(81).fill(null),back=['L','N','S','G','K','G','S','N','L'];for(let x=0;x<9;x++){b[x]={t:back[x],s:-1};b[9+x]={t:'P',s:-1};b[63+x]={t:'P',s:1};b[72+x]={t:back[x],s:1}}b[10]={t:'B',s:-1};b[16]={t:'R',s:-1};b[64]={t:'R',s:1};b[70]={t:'B',s:1};return {b,h:{1:[], '-1':[]},turn:1,ply:0}};
+const initial=()=>{let b=Array(81).fill(null),back=['L','N','S','G','K','G','S','N','L'];for(let x=0;x<9;x++){b[x]={t:back[x],s:-1};b[18+x]={t:'P',s:-1};b[54+x]={t:'P',s:1};b[72+x]={t:back[x],s:1}}b[10]={t:'R',s:-1};b[16]={t:'B',s:-1};b[64]={t:'B',s:1};b[70]={t:'R',s:1};return {b,h:{1:[], '-1':[]},turn:1,ply:0}};
 const xy=i=>[i%9,Math.floor(i/9)], idx=(x,y)=>y*9+x, inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9, zone=(s,y)=>s===1?y<=2:y>=6, dead=(t,s,y)=>{let r=s===1?y:8-y;return (['P','L'].includes(t)&&r===0)|| (['N'].includes(t)&&r<=1)};
 function attacks(pos,from){let p=pos.b[from], [x,y]=xy(from),f=p.s,forward=f===1?-1:1,t=p.t,base=demote[t]||t,dirs=[];
 if(base==='K')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
