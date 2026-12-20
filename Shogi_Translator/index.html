@@ -262,39 +262,4 @@ renderBoard();renderMoveList();updateNavigation();updateSFEN();
 
 </script>
 </body>
-</html>function speakCurrentIfEnabled(){if(currentPly>0)speakMove(currentPly-1);}
-function stopPlayback(){if(playTimer){clearInterval(playTimer);playTimer=null;}const b=$('playBtn');if(b){b.textContent="▶";b.setAttribute("aria-label","Play");}}
-function togglePlayback(){if(playTimer){stopPlayback();return;}if(!gameRecords.length)return;if(currentPly>=gameRecords.length)goToPly(0);$('playBtn').textContent="Ⅱ";$('playBtn').setAttribute("aria-label","Pause");playTimer=setInterval(()=>{if(currentPly>=gameRecords.length){stopPlayback();return;}goToPly(currentPly+1,true);if(currentPly>=gameRecords.length)stopPlayback();},3000);}
-function headerValue(k,v){if(k==="場所"&&v==="将棋ウォーズ")return"Shogi Wars";if(k==="手合割"&&v==="平手")return"Even game";if(k==="初期局面"&&v==="通常")return"Standard position";if(k==="持ち時間"){let m=v.match(/(\d+)分切れ負け/);if(m)return m[1]+"-minute sudden death";m=v.match(/(\d+)分\+(\d+)秒/);if(m)return m[1]+" minutes + "+m[2]+" seconds per move";}return v.replace(/(\d+)級/g,"$1-kyu").replace(/(\d+)段/g,"$1-dan");}
-function playerHeaderParts(v){
- const value=String(v||"").trim();
- const wrapped=value.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);
- if(wrapped)return{name:wrapped[1].trim(),rank:translateRank(wrapped[2].trim())};
- const rankPattern=/(初段|[二三四五六七八九十]+段|[0-9０-９]+級)/;
- const m=value.match(rankPattern);
- if(m){const name=(value.slice(0,m.index)+value.slice(m.index+m[0].length)).trim();return{name,rank:translateRank(m[0])};}
- return{name:value,rank:""};
-}
-function translateRank(rank){
- const r=String(rank||"").trim();
- const kanjiDan={初段:"1-dan",二段:"2-dan",三段:"3-dan",四段:"4-dan",五段:"5-dan",六段:"6-dan",七段:"7-dan",八段:"8-dan",九段:"9-dan",十段:"10-dan"};
- if(kanjiDan[r])return kanjiDan[r];
- const ascii=asciiDigits(r);
- let m=ascii.match(/^(\d+)級$/);if(m)return m[1]+"-kyu";
- m=ascii.match(/^(\d+)段$/);if(m)return m[1]+"-dan";
- return headerValue("",r);
-}
-function translateGame(){if(!gameRecords.length)return;const out=[];for(const [k,v] of Object.entries(gameHeaders)){if(k==="先手"||k==="後手"){const who=k==="先手"?"Sente":"Gote";const player=playerHeaderParts(v);out.push(who+": "+player.name);if(player.rank)out.push(who+" rank: "+player.rank);}else if(headerNames[k])out.push(headerNames[k]+": "+headerValue(k,v));}if(out.length)out.push("");gameRecords.forEach((r,i)=>{const notation=internationalNotation(r.parsed);const clock=$('includeClock').checked&&r.clock?" ["+r.clock+"]":"";out.push((i+1)+"."+notation+clock);});if(gameHeaders.__result)out.push("","Result: "+gameHeaders.__result);out.push("","Total half-moves: "+gameRecords.length);$('output').value=out.join("\n");}
-function stateToSFEN(s,moveNo){return boardToSFEN(s.board)+" "+s.side+" "+handsToSFEN(s.hands)+" "+moveNo;}
-function boardToSFEN(b){const rows=[];for(let y=1;y<=9;y++){let row="",empty=0;for(let x=9;x>=1;x--){const p=b[y][x];if(!p){empty++;continue;}if(empty){row+=empty;empty=0;}row+=p;}if(empty)row+=empty;rows.push(row);}return rows.join("/");}
-function handsToSFEN(h){let out="";for(const side of ["b","w"])for(const p of handOrder){const n=h[side][p];if(n)out+=(n>1?n:"")+(side==="b"?p:p.toLowerCase());}return out||"-";}
-function updateSFEN(){const s=snapshots[currentPly];if(!s)return;$('sfenOutput').value=stateToSFEN(s,currentPly+1);$('sfenStatus').textContent="Live position · after "+currentPly+" half-moves";}
-async function copyText(id,msg){const value=$(id).value;const status=$(id==="output"?"copyStatus":"sfenStatus");if(!value){status.textContent="Nothing to copy.";return;}try{await navigator.clipboard.writeText(value);}catch(e){const t=document.createElement("textarea");t.value=value;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();}if(status){status.textContent="Copied!";status.classList.add("copied");setTimeout(()=>{status.textContent="";status.classList.remove("copied");},2200);}else if(id==="output")$('loadStatus').textContent="Translation copied!";}
-function clearAll(){stopPlayback();$('input').value="";$('output').value="";$('loadStatus').textContent="";$('sfenStatus').textContent="";gameRecords=[];gameHeaders={};snapshots=[initialState()];currentPly=0;updateSFEN();renderBoard();renderMoveList();updateNavigation();}
-$('includeClock').addEventListener('change',translateGame);
-document.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key))return;const t=e.target;if(t&&(t.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(t.tagName)))return;e.preventDefault();stepPly(e.key==="ArrowRight"?1:-1);});
-renderBoard();renderMoveList();updateNavigation();updateSFEN();
-
-</script>
-</body>
 </html>
