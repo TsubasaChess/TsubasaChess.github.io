@@ -1,0 +1,3 @@
+Artwork: Kadagaden, shogi-pieces (kanji_brown)
+Source: https://github.com/Kadagaden/shogi-pieces
+License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
