@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traditional Shogi Pieces — POC | TsubasaChess</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--line:#46566b;--gold:#e6a84b;--text:#edf2f7;--muted:#a8b5c5}
+*{box-sizing:border-box}body{margin:0;padding:22px;background:radial-gradient(ellipse at top,#1a2a40,#101827 65%);color:var(--text);font:15px Arial,sans-serif}
+main{max-width:980px;margin:auto}header{text-align:center;margin:8px 0 22px}h1{color:var(--gold);margin:0;font-size:clamp(25px,4vw,36px)}header p{color:var(--muted);margin:9px 0}
+a{color:var(--gold)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 8px 24px #0003}
+.layout{display:grid;grid-template-columns:minmax(280px,590px) minmax(220px,1fr);gap:18px;align-items:start}
+.board-wrap{width:100%;max-width:570px;margin:auto}.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));aspect-ratio:1;width:100%;background:#d7ad68;border:5px solid #79502b;box-shadow:0 5px 16px #0005}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;background:#e8c58a;border:1px solid #9a713e;overflow:hidden}
+.cell img{display:block;width:94%;height:94%;object-fit:contain}
+.cell .coord{position:absolute;right:1px;bottom:0;font:8px Arial;color:#79502b;opacity:.7}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button{background:#26374c;color:var(--text);border:1px solid #53647a;border-radius:8px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--gold)}button.active{background:#76501f;border-color:var(--gold)}
+h2{font-size:17px;color:var(--gold);margin:0 0 9px}.note{font-size:13px;color:var(--muted);line-height:1.55}
+.sample{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}
+.sample-item{background:#172436;border:1px solid var(--line);border-radius:8px;padding:7px;text-align:center;font-size:12px;color:var(--muted)}
+.sample-item img{width:48px;height:48px;object-fit:contain;display:block;margin:0 auto 4px}
+.status{margin-top:12px;padding:10px;background:#172436;border-radius:8px;color:var(--muted);font-size:13px}
+@media(max-width:720px){body{padding:13px}.layout{grid-template-columns:1fr}.panel{padding:11px}.board{border-width:3px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Traditional Shogi Pieces</h1><p>Visual proof of concept · Kadagaden / kanji_brown SVG set</p></header>
+<div class="layout">
+<section class="panel">
+<div class="controls">
+<button id="initial" class="active">Initial position</button>
+<button id="promoted">Show promoted pieces</button>
+<button id="flip">Flip board</button>
+</div>
+<div class="board-wrap"><div class="board" id="board" aria-label="Shogi board"></div></div>
+<div class="status" id="status">Loading individual SVG piece files from the kanji_brown set…</div>
+</section>
+<aside class="panel">
+<h2>Piece image test</h2>
+<p class="note">These are individual SVG images, not text characters or a single sprite sheet. The board uses separate files for Sente and Gote, so the traditional piece artwork and orientation are preserved.</p>
+<div class="sample" id="sample"></div>
+<h2>What this POC checks</h2>
+<p class="note">• 9×9 board layout<br>• Separate images for both sides<br>• Kanji artwork at board size<br>• Promoted-piece artwork<br>• Responsive display on desktop and mobile</p>
+<p class="note">Source: <a href="https://github.com/Kadagaden/shogi-pieces/tree/master/kanji_brown" target="_blank" rel="noopener">Kadagaden / shogi-pieces / kanji_brown</a><br>Artwork license: CC BY 4.0 (see source repository).</p>
+<p class="note"><a href="./">Back to Play Shogi</a></p>
+</aside>
+</div>
+</main>
+<script>
+(()=>{
+const base='https://raw.githubusercontent.com/Kadagaden/shogi-pieces/master/kanji_brown/';
+const files={
+'K':['0GY','1OU'],'R':['0HI','1HI'],'B':['0KA','1KA'],'G':['0KI','1KI'],
+'S':['0GI','1GI'],'N':['0KE','1KE'],'L':['0KY','1KY'],'P':['0FU','1FU'],
+'+R':['0RY','1RY'],'+B':['0UM','1UM'],'+S':['0NG','1NG'],
+'+N':['0NK','1NK'],'+L':['0NY','1NY'],'+P':['0TO','1TO']
+};
+const labels={K:'King',R:'Rook',B:'Bishop',G:'Gold',S:'Silver',N:'Knight',L:'Lance',P:'Pawn','+R':'Promoted rook','+B':'Promoted bishop','+S':'Promoted silver','+N':'Promoted knight','+L':'Promoted lance','+P:'Promoted pawn'};
+const asset=(piece,side)=>base+files[piece][side===1?0:1]+'.svg';
+const board=document.getElementById('board'),status=document.getElementById('status');
+let mode='initial',flipped=false;
+function initialPosition(){
+ const b=Array(81).fill(null),back=['L','N','S','G','K','G','S','N','L'];
+ for(let x=0;x<9;x++){b[x]={p:back[x],s:-1};b[18+x]={p:'P',s:-1};b[54+x]={p:'P',s:1};b[72+x]={p:back[x],s:1};}
+ b[10]={p:'R',s:-1};b[16]={p:'B',s:-1};b[64]={p:'B',s:1};b[70]={p:'R',s:1};
+ return b;
+}
+function promotedPosition(){
+ const b=initialPosition();
+ const demo=[['+R',1,3],['+B',1,4],['+S',1,5],['+N',1,6],['+L',1,7],['+P',1,8],['+R',-1,9],['+B',-1,10],['+S',-1,11],['+N',-1,12],['+L',-1,13],['+P',-1,14]];
+ demo.forEach(([p,s,i])=>{b[i]={p,s};});
+ return b;
+}
+function render(){
+ const b=mode==='initial'?initialPosition():promotedPosition();board.innerHTML='';
+ for(let n=0;n<81;n++){
+  const i=flipped?80-n:n,p=b[i],cell=document.createElement('div');cell.className='cell';
+  if(p){const img=document.createElement('img');img.src=asset(p.p,p.s);img.alt=(p.s===1?'Sente ':'Gote ')+labels[p.p];img.loading='eager';img.onerror=()=>{status.textContent='Could not load SVG: '+img.src;};cell.appendChild(img);}
+  if(n%9===0){const c=document.createElement('span');c.className='coord';c.textContent=9-Math.floor(i/9);cell.appendChild(c);}
+  board.appendChild(cell);
+ }
+ status.textContent='Board rendered. Checking SVG image loading…';
+ const imgs=[...board.querySelectorAll('img')];let done=0,failed=0;
+ imgs.forEach(img=>{const finish=()=>{done++;if(done===imgs.length)status.textContent=failed?'Loaded '+(done-failed)+' piece images; '+failed+' failed.':'Success: all '+done+' board piece images loaded.';};if(img.complete){if(img.naturalWidth===0)failed++;finish();}else{img.addEventListener('load',finish,{once:true});img.addEventListener('error',()=>{failed++;finish();},{once:true});}});
+}
+function renderSamples(){
+ const el=document.getElementById('sample');el.innerHTML='';
+ ['K','R','B','G','S','N','L','P','+R','+B','+S','+N','+L','+P'].forEach(p=>{
+  const item=document.createElement('div');item.className='sample-item';
+  const img=document.createElement('img');img.src=asset(p,1);img.alt=labels[p];
+  const label=document.createElement('div');label.textContent=labels[p];item.append(img,label);el.append(item);
+ });
+}
+document.getElementById('initial').onclick=()=>{mode='initial';document.getElementById('initial').classList.add('active');document.getElementById('promoted').classList.remove('active');render();};
+document.getElementById('promoted').onclick=()=>{mode='promoted';document.getElementById('promoted').classList.add('active');document.getElementById('initial').classList.remove('active');render();};
+document.getElementById('flip').onclick=()=>{flipped=!flipped;render();};
+renderSamples();render();
+})();
+</script>
+</body></html>
