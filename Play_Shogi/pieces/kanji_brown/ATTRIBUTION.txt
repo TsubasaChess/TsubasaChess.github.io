@@ -1,0 +1,5 @@
+Shogi piece artwork: "kanji_brown" set by Kadagaden
+Source: https://github.com/Kadagaden/shogi-pieces/tree/master/kanji_brown
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+License URL: https://creativecommons.org/licenses/by/4.0/
+The SVG artwork is used without modification. The opposing side is displayed by rotating the artwork in the browser.
