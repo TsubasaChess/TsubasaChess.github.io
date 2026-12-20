@@ -7,6 +7,7 @@
 <style>
 :root{--bg:#101827;--panel:#1b293b;--panel2:#142133;--text:#edf2f7;--muted:#a8b5c5;--accent:#e6a84b;--border:#35465b;--board:#d9ad68;--boardline:#49351f}
 *{box-sizing:border-box}
+.flag-icon{display:inline-block;width:25px;height:17px;flex:none;border:1px solid #ffffff55;vertical-align:middle;box-shadow:0 1px 3px #0005}.flag-jp{background:#fff;position:relative}.flag-jp:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#bc002d;left:7px;top:3px}.flag-uk{background:#21468b;position:relative;overflow:hidden}.flag-uk:before{content:"";position:absolute;inset:0;background:linear-gradient(32deg,transparent 42%,#fff 42%,#fff 48%,#c8102e 48%,#c8102e 53%,#fff 53%,#fff 59%,transparent 59%),linear-gradient(-32deg,transparent 42%,#fff 42%,#fff 48%,#c8102e 48%,#c8102e 53%,#fff 53%,#fff 59%,transparent 59%)}.flag-uk:after{content:"";position:absolute;left:0;right:0;top:6px;height:5px;background:linear-gradient(to bottom,#fff 0 25%,#c8102e 25% 75%,#fff 75%)}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
 .app{height:100dvh;max-width:1800px;margin:auto;padding:12px 18px;display:flex;flex-direction:column;gap:10px}
@@ -41,11 +42,11 @@ select{min-width:105px}
 .hand-piece{display:inline-flex;align-items:center;gap:3px;background:#0d1725;border:1px solid var(--border);border-radius:4px;padding:3px 6px}
 .shogi-board{width:min(100%,min(57vh,610px));aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:var(--board);border:3px solid #6d4d2b;box-shadow:0 3px 12px #0005;flex:none}
 .square{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid var(--boardline);min-width:0;min-height:0}
-.piece{width:82%;height:88%;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,95% 12%,88% 100%,12% 100%,5% 12%);background:#f4d59b;color:#21170d;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(16px,2.1vh,25px);font-weight:bold;line-height:1;filter:drop-shadow(1px 2px 1px #0005);user-select:none}
+.piece{width:82%;height:88%;display:flex;align-items:center;justify-content:center;background:transparent;color:#21170d;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(16px,2.1vh,25px);font-weight:bold;line-height:1;filter:none;clip-path:none;user-select:none}
 .piece.gote{transform:rotate(180deg)}
 .piece.promoted{color:#a32216}
-.piece img{display:block;width:100%;height:100%;object-fit:contain}
-.hand-piece img{display:block;width:25px;height:25px;object-fit:contain}
+.piece img{display:block;width:100%;height:100%;object-fit:contain;background:transparent;filter:none;box-shadow:none}
+.hand-piece img{display:block;width:25px;height:25px;object-fit:contain;background:transparent;filter:none;box-shadow:none}
 .hand-piece.gote img{transform:rotate(180deg)}
 .coords{position:absolute;font:9px Arial;color:#5a4025;opacity:.8}
 .file-label{top:1px;right:2px}.rank-label{bottom:1px;left:2px}.coord-pair{top:1px;right:2px;font-weight:bold;font-size:8px;color:#4a351e}
@@ -54,7 +55,7 @@ select{min-width:105px}
 #playBtn{min-width:42px;font-size:16px}
 .piece.international{font-family:Georgia,serif;color:#5a3510;text-shadow:0 1px #fff3;font-size:clamp(23px,3.1vh,38px)}
 .piece.international.promoted{color:#a32216}
-.piece.international{background:linear-gradient(145deg,#ffe6a0,#e6b84f);border:1px solid #9a6b22;border-radius:5px;clip-path:none;width:78%;height:78%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px #0005;color:#5a3510;font-family:Georgia,serif;font-size:clamp(23px,3.1vh,38px)}
+.piece.international{background:transparent;border:0;border-radius:0;clip-path:none;width:82%;height:88%;display:flex;align-items:center;justify-content:center;box-shadow:none;color:#5a3510;font-family:Georgia,serif;font-size:clamp(23px,3.1vh,38px)}
 .piece.international.promoted{color:#a32216}
 .piece.international svg{width:78%;height:78%;overflow:visible}
 .hand-piece.international-hand .piece-in-hand{display:inline}
@@ -105,7 +106,7 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
   <div class="left">
     <section class="panel kif-panel">
       <h2>Japanese KIF record</h2>
-      <div class="controls"><label for="pieceStyle">Pieces Set</label><select id="pieceStyle" onchange="changePieceStyle()"><option value="kanji" selected>🇯🇵 Traditional</option><option value="international">🇬🇧 International</option></select></div>
+      <div class="controls"><label for="pieceStyle">Pieces Set</label><span id="pieceStyleFlag" class="flag-icon flag-jp" aria-label="Japan flag"></span><select id="pieceStyle" onchange="changePieceStyle()"><option value="kanji" selected>Traditional</option><option value="international">International</option></select></div>
       <textarea id="input" placeholder="Paste your Japanese KIF game record here..."></textarea>
       <div class="controls">
         <button onclick="loadGame()">Load game</button>
@@ -170,7 +171,7 @@ const handOrder=["R","B","G","S","N","L","P"];
 let gameRecords=[],snapshots=[initialState()],currentPly=0,playTimer=null,gameHeaders={};
 const $=id=>document.getElementById(id);
 function style(){return $('pieceStyle').value;}
-function changePieceStyle(){renderBoard();renderMoveList();translateGame();speakCurrentIfEnabled();}
+function changePieceStyle(){const flag=$("pieceStyleFlag");flag.className="flag-icon "+(style()==="international"?"flag-uk":"flag-jp");flag.setAttribute("aria-label",style()==="international"?"United Kingdom flag":"Japan flag");renderBoard();renderMoveList();translateGame();speakCurrentIfEnabled();}
 function initialState(handicap="平手"){const b=Array.from({length:10},()=>Array(10).fill(null));const back=["L","N","S","G","K","G","S","N","L"];for(let x=1;x<=9;x++){b[1][x]=back[9-x].toLowerCase();b[3][x]="p";b[9][x]=back[9-x];b[7][x]="P";}b[2][8]="r";b[2][2]="b";b[8][8]="B";b[8][2]="R";const remove={"香落ち":[[1,1]],"右香落ち":[[9,1]],"角落ち":[[2,2]],"飛車落ち":[[8,2]],"飛香落ち":[[8,2],[1,1]],"二枚落ち":[[8,2],[2,2]],"四枚落ち":[[8,2],[2,2],[1,1],[9,1]],"六枚落ち":[[8,2],[2,2],[1,1],[9,1],[2,1],[8,1]],"八枚落ち":[[8,2],[2,2],[1,1],[9,1],[2,1],[8,1],[3,1],[7,1]],"十枚落ち":[[8,2],[2,2],[1,1],[9,1],[2,1],[8,1],[3,1],[7,1],[4,1],[6,1]]};for(const [x,y] of (remove[handicap]||[]))b[y][x]=null;return{board:b,hands:{b:{R:0,B:0,G:0,S:0,N:0,L:0,P:0},w:{R:0,B:0,G:0,S:0,N:0,L:0,P:0}},side:"b"};}
 function cloneState(s){return{board:s.board.map(r=>r.slice()),hands:{b:{...s.hands.b},w:{...s.hands.w}},side:s.side};}
 function asciiDigits(v){return String(v).replace(/[０-９]/g,c=>String("０１２３４５６７８９".indexOf(c)));}
