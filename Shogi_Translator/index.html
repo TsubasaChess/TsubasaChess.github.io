@@ -44,6 +44,9 @@ select{min-width:105px}
 .piece{width:82%;height:88%;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,95% 12%,88% 100%,12% 100%,5% 12%);background:#f4d59b;color:#21170d;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(16px,2.1vh,25px);font-weight:bold;line-height:1;filter:drop-shadow(1px 2px 1px #0005);user-select:none}
 .piece.gote{transform:rotate(180deg)}
 .piece.promoted{color:#a32216}
+.piece img{display:block;width:100%;height:100%;object-fit:contain}
+.hand-piece img{display:block;width:25px;height:25px;object-fit:contain}
+.hand-piece.gote img{transform:rotate(180deg)}
 .coords{position:absolute;font:9px Arial;color:#5a4025;opacity:.8}
 .file-label{top:1px;right:2px}.rank-label{bottom:1px;left:2px}.coord-pair{top:1px;right:2px;font-weight:bold;font-size:8px;color:#4a351e}
 .navigation{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
@@ -84,15 +87,16 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
  .move-list{max-height:65px}
 }
 
-.home-link{position:fixed;top:16px;left:16px;z-index:1000;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid #53647a;border-radius:9px;background:#1b293b;color:#e6a84b;text-decoration:none;box-shadow:0 3px 10px #0004;transition:background .15s,border-color .15s,transform .15s}
+.home-link{position:static;flex:none;margin-right:12px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid #53647a;border-radius:9px;background:#1b293b;color:#e6a84b;text-decoration:none;box-shadow:0 3px 10px #0004;transition:background .15s,border-color .15s,transform .15s}
 .home-link:hover,.home-link:focus-visible{background:#2b3d53;border-color:#e6a84b;transform:translateY(-1px);outline:none}
 .home-link svg{width:19px;height:19px;display:block}
 </style>
 </head>
 <body>
-<a class="home-link" href="../" aria-label="Back to home" title="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></a>
+
 <div class="app">
 <header>
+  <a class="home-link" href="../" aria-label="Back to home" title="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></a>
   <h1>Shogi Translator</h1>
   <div class="brand">Japanese KIF · English notation · SFEN · TsubasaChess</div>
 </header>
@@ -101,7 +105,7 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
   <div class="left">
     <section class="panel kif-panel">
       <h2>Japanese KIF record</h2>
-      <div class="controls"><label for="pieceStyle">Pieces Set</label><select id="pieceStyle" onchange="changePieceStyle()"><option value="kanji" selected>Traditional</option><option value="international">International</option></select></div>
+      <div class="controls"><label for="pieceStyle">Pieces Set</label><select id="pieceStyle" onchange="changePieceStyle()"><option value="kanji" selected>🇯🇵 Traditional</option><option value="international">🇬🇧 International</option></select></div>
       <textarea id="input" placeholder="Paste your Japanese KIF game record here..."></textarea>
       <div class="controls">
         <button onclick="loadGame()">Load game</button>
@@ -158,6 +162,8 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
 const rankChars=["","一","二","三","四","五","六","七","八","九"];
 const pieceNames={"玉":"K","王":"K","飛":"R","龍":"+R","竜":"+R","角":"B","馬":"+B","金":"G","銀":"S","成銀":"+S","全":"+S","圭":"+N","成桂":"+N","桂":"N","杏":"+L","成香":"+L","香":"L","と":"+P","成歩":"+P","歩":"P"};
 const englishPieces={K:"King",R:"Rook",B:"Bishop",G:"Gold General",S:"Silver General",N:"Knight",L:"Lance",P:"Pawn","+R":"Dragon King","+B":"Dragon Horse","+S":"Promoted Silver","+N":"Promoted Knight","+L":"Promoted Lance","+P":"Tokin"};
+const pieceFiles={R:"rook",B:"bishop",G:"gold",S:"silver",N:"knight",L:"lance",P:"pawn","+R":"dragon-king","+B":"dragon-horse","+S":"promoted-silver","+N":"promoted-knight","+L":"promoted-lance","+P":"promoted-pawn"};
+function pieceAsset(p){const side=isGote(p)?"gote":"sente",base=demote(p);return "../svg/"+(style()==="international"?"international":"kanji")+"/"+(base==="K"?"king-"+side:pieceFiles[p])+".svg";}
 const headerNames={"開始日時":"Start time","終了日時":"End time","場所":"Platform / Event","棋戦":"Platform / Event","持ち時間":"Time control","手合割":"Handicap","初期局面":"Initial position","先手":"Sente","先手段級":"Sente rank","後手":"Gote","後手段級":"Gote rank"};
 const specials={"投了":"Resignation","詰み":"Checkmate","千日手":"Repetition draw","持将棋":"Impasse draw","切れ負け":"Loss on time","時間切れ":"Loss on time","中断":"Game interrupted","反則負け":"Loss by illegal move","反則勝ち":"Win by illegal move","入玉勝ち":"Win by entering the king","不戦勝":"Win by default","不戦敗":"Loss by default","引き分け":"Draw","千日手引き分け":"Draw by repetition"};
 const handOrder=["R","B","G","S","N","L","P"];
@@ -196,26 +202,8 @@ function parseKif(){
 function demote(p){return p.replace("+","").toUpperCase();}function isGote(p){return p===p.toLowerCase();}function sidePiece(p,side){const v=p.startsWith("+")?"+"+p.replace("+","").toUpperCase():p.toUpperCase();return side==="w"?v.toLowerCase():v;}
 function applyMove(state,m,ply){const {board,hands,side}=state,d=m.dest;if(!d||d.x<1||d.x>9||d.y<1||d.y>9)throw Error("Invalid destination at move "+ply);if(m.drop){const p=demote(m.piece);if(board[d.y][d.x])throw Error("Drop onto occupied square at move "+ply);if(!hands[side][p])throw Error("No "+englishPieces[p]+" in hand at move "+ply);hands[side][p]--;board[d.y][d.x]=sidePiece(p,side);m.captured=false;m.movingBefore=p;m.movingAfter=p;}else{const {x,y}=m.source,p=board[y][x];if(!p)throw Error("Empty source square "+x+y+" at move "+ply);if((side==="b"&&isGote(p))||(side==="w"&&!isGote(p)))throw Error("Wrong side to move at move "+ply);if(board[d.y][d.x]&&isGote(board[d.y][d.x])===isGote(p))throw Error("Own piece capture at move "+ply);const captured=board[d.y][d.x];m.captured=!!captured;m.capturedPiece=captured||null;if(captured)hands[side][demote(captured)]++;const before=demote(p);let moving=p;if(m.promote){if(p.startsWith("+")||["K","G"].includes(before))throw Error("Invalid promotion at move "+ply);moving=sidePiece("+"+before,side);}else if(m.declinePromotion&&p.startsWith("+"))throw Error("Already-promoted piece cannot decline promotion at move "+ply);if(m.piece!==before&&m.piece!==p&&m.piece!=="+"+before){throw Error("KIF piece does not match the piece on source square at move "+ply+" (expected "+before+")");}m.movingBefore=p;m.movingAfter=moving;board[y][x]=null;board[d.y][d.x]=moving;}state.side=side==="b"?"w":"b";}
 function loadGame(){stopPlayback();try{const {records,headers,resultText}=parseKif();if(!records.length)throw Error("No board moves found. Check the KIF record.");const state=initialState(headers["手合割"]||"平手"),next=[cloneState(state)];for(let i=0;i<records.length;i++){if(records[i].ply!==i+1)throw Error("KIF move numbering is not continuous at "+(i+1));applyMove(state,records[i].parsed,records[i].ply);records[i].side= i%2===0?"Sente":"Gote";records[i].sfen=stateToSFEN(state,i+1);next.push(cloneState(state));}gameRecords=records;snapshots=next;gameHeaders={...headers,__result:resultText};currentPly=0;renderBoard();renderMoveList();updateNavigation();$('loadStatus').textContent="Loaded "+records.length+" half-moves. Translation and SFEN are synchronized.";translateGame();updateSFEN();}catch(e){$('loadStatus').textContent="KIF error: "+e.message;}}
-// International pieces: distinct shogi-inspired silhouettes (chariot, official hat,
-// samurai helmets, horse head, spear and pointed pawn helmet). Promotion is marked in red.
-const svgIcons={
- K:'<path d="M20 47h24l-3-8H23z"/><path d="M24 37c0-7 4-12 8-16 4 4 8 9 8 16z"/><path d="M32 7v9M27 11h10"/>',
- R:'<path d="M13 18h38l-4 23H17z"/><path d="M18 18V9h8v9M38 18V9h8v9"/><circle cx="22" cy="47" r="5"/><circle cx="42" cy="47" r="5"/><path d="M22 41h20"/>',
- B:'<path d="M10 28 32 8l22 20H10z"/><path d="M17 28h30l-4 18H21z"/><path d="M23 34h18M26 40h12"/>',
- G:'<path d="M12 30 18 15l9 8 5-13 5 13 9-8 6 15-7 17H19z"/><path d="M23 34h18M27 41h10"/>',
- S:'<path d="M12 32 18 17l9 8 5-13 5 13 9-8 6 15-7 15H19z"/><path d="M18 15c-7-8-1-14 7-10M46 15c7-8 1-14-7-10"/><path d="M24 35h16"/>',
- N:'<path d="M16 48V29l8-5 3-13 9 10 10 2-4 9 3 16H16z"/><path d="m27 24 7 3M40 28l5-3M22 37h8"/>',
- L:'<path d="M32 5 42 17 36 17 36 48 28 48 28 17 22 17z"/><path d="M22 48h20"/>',
- P:'<path d="M32 7 47 25 42 47H22L17 25z"/><path d="M25 29h14M27 36h10"/>'
-};
-function pieceDisplay(p){
- if(style()==="kanji")return pieceKanji(p);
- const base=demote(p),path=svgIcons[base]||svgIcons.P;
- return '<svg viewBox="0 0 64 58" aria-hidden="true"><g fill="#6b4518" stroke="#6b4518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+path+'</g>'+(p.startsWith("+")?'<path d="M7 7h15L7 22z" fill="#b3261e"/><path d="M10 11l8 0" stroke="#fff" stroke-width="2.5"/>':'')+'</svg>';
-}
-function pieceKanji(p){const b=demote(p),map={K:"王",R:"飛",B:"角",G:"金",S:"銀",N:"桂",L:"香",P:"歩"},prom={R:"龍",B:"馬",S:"全",N:"圭",L:"杏",P:"と"};return p.startsWith("+")?(prom[b]||map[b]):map[b];}
-function renderBoard(){const s=snapshots[currentPly];if(!s)return;const el=$('board');el.innerHTML="";for(let y=1;y<=9;y++)for(let x=9;x>=1;x--){const cell=document.createElement("div");cell.className="square";const p=s.board[y][x];if(p){const q=document.createElement("div");q.className="piece"+(isGote(p)?" gote":"")+(p.startsWith("+")?" promoted":"")+(style()==="international"?" international":"");if(style()==="international")q.innerHTML=pieceDisplay(p);else q.textContent=pieceDisplay(p);cell.appendChild(q);}if(style()==="international"){const c=document.createElement("span");c.className="coords coord-pair";c.textContent=String(x)+String(y);cell.appendChild(c);}else{const f=document.createElement("span");f.className="coords file-label";f.textContent=x;cell.appendChild(f);const r=document.createElement("span");r.className="coords rank-label";r.textContent=rankChars[y];cell.appendChild(r);}el.appendChild(cell);}renderHand("goteHand",s.hands.w,"Gote hand");renderHand("senteHand",s.hands.b,"Sente hand");$('turnLabel').textContent="To move: "+(s.side==="b"?"Sente":"Gote");updateSFEN();}
-function renderHand(id,hand,title){const el=$(id);el.innerHTML='<span class="hand-title">'+title+'</span>';let any=false;for(const p of handOrder)if(hand[p]>0){any=true;const item=document.createElement("span");item.className="hand-piece"+(style()==="international"?" international-hand":"");if(style()==="international")item.innerHTML=pieceDisplay(p);else item.textContent=pieceDisplay(p);const count=document.createElement("span");count.textContent=" × "+hand[p];item.appendChild(count);el.appendChild(item);}if(!any){const e=document.createElement("span");e.className="muted";e.textContent="—";el.appendChild(e);}}
+function renderBoard(){const s=snapshots[currentPly];if(!s)return;const el=$('board');el.innerHTML="";for(let y=1;y<=9;y++)for(let x=9;x>=1;x--){const cell=document.createElement("div");cell.className="square";const p=s.board[y][x];if(p){const q=document.createElement("div");q.className="piece"+(isGote(p)?" gote":"")+(p.startsWith("+")?" promoted":"")+(style()==="international"?" international":"");const img=document.createElement("img");img.src=pieceAsset(p);img.alt=(isGote(p)?"Gote ":"Sente ")+(englishPieces[p]||englishPieces[demote(p)]);img.draggable=false;q.appendChild(img);cell.appendChild(q);}if(style()==="international"){const c=document.createElement("span");c.className="coords coord-pair";c.textContent=String(x)+String(y);cell.appendChild(c);}else{const f=document.createElement("span");f.className="coords file-label";f.textContent=x;cell.appendChild(f);const r=document.createElement("span");r.className="coords rank-label";r.textContent=rankChars[y];cell.appendChild(r);}el.appendChild(cell);}renderHand("goteHand",s.hands.w,"Gote hand");renderHand("senteHand",s.hands.b,"Sente hand");$('turnLabel').textContent="To move: "+(s.side==="b"?"Sente":"Gote");updateSFEN();}
+function renderHand(id,hand,title){const el=$(id);el.innerHTML='<span class="hand-title">'+title+'</span>';let any=false;const gote=id==="goteHand";for(const p of handOrder)if(hand[p]>0){any=true;const item=document.createElement("span");item.className="hand-piece"+(style()==="international"?" international-hand":"")+(gote?" gote":"");const img=document.createElement("img");img.src=pieceAsset(gote?p.toLowerCase():p);img.alt=title+" "+(englishPieces[p]||p);img.draggable=false;item.appendChild(img);const count=document.createElement("span");count.textContent=" × "+hand[p];item.appendChild(count);el.appendChild(item);}if(!any){const e=document.createElement("span");e.className="muted";e.textContent="—";el.appendChild(e);}}
 function internationalNotation(m){const b=demote(m.piece),code=m.movingBefore&&String(m.movingBefore).startsWith("+")?"+"+b:(m.piece.startsWith("+")?m.piece:b),dest=""+m.dest.x+m.dest.y;if(m.drop)return b+"*"+dest;return code+"("+m.source.x+m.source.y+")"+(m.captured?"x":"-")+dest+(m.promote?"+":m.declinePromotion?"=":"");}
 function traditionalEnglishNotation(m){
  const full=englishPieces[m.movingBefore||m.piece]||englishPieces[m.piece]||"Piece";
