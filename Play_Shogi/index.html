@@ -49,6 +49,8 @@ window.addEventListener('error', function(e) {
 </script>
 <script>
 (()=> {
+const opponents=[["frieren","Frieren","♀","🧝🏻‍♀️","#b9d8f4"],["tsubasa","Tsubasa","♂","⚽","#a8d7b1"],["fern","Fern","♀","🪄","#cbb8e8"],["capybara","Captain Capybara","♂","🧢","#f2d47b"],["redpanda","Red Panda","♀","🦊","#f2b1ad"],["panda","Giant Panda","♀","🐼","#b9dfd0"],["gorilla","Gorilla","♂","🦍","#f3b18a"]];
+function updateOpponent(){const o=opponents[opponentIndex];const a=$('opponentAvatar'),n=$('opponentName'),sub=$('opponentSub');if(a){a.textContent=o[3];a.style.background=o[4];}if(n)n.textContent=o[1];if(sub)sub.textContent=(o[2]==='♀'?'Female voice':'Male voice')+' · '+(['Expert','Expert','Advanced','Intermediate','Intermediate','Beginner','Beginner'][opponentIndex]);}
 const $=id=>document.getElementById(id);
 const names={K:'King',R:'Rook',B:'Bishop',G:'Gold',S:'Silver',N:'Knight',L:'Lance',P:'Pawn'};
 const pieceFiles={K:'king',R:'rook',B:'bishop',G:'gold',S:'silver',N:'knight',L:'lance',P:'pawn','+R':'dragon-king','+B':'dragon-horse','+S':'promoted-silver','+N':'promoted-knight','+L':'promoted-lance','+P':'promoted-pawn'};
