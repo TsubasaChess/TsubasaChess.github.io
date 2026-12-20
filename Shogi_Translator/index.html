@@ -83,9 +83,14 @@ footer{height:15px;flex:none;text-align:center;color:var(--muted);font-size:10px
  .hands{min-height:28px}
  .move-list{max-height:65px}
 }
+
+.home-link{position:fixed;top:16px;left:16px;z-index:1000;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid #53647a;border-radius:9px;background:#1b293b;color:#e6a84b;text-decoration:none;box-shadow:0 3px 10px #0004;transition:background .15s,border-color .15s,transform .15s}
+.home-link:hover,.home-link:focus-visible{background:#2b3d53;border-color:#e6a84b;transform:translateY(-1px);outline:none}
+.home-link svg{width:19px;height:19px;display:block}
 </style>
 </head>
 <body>
+<a class="home-link" href="../" aria-label="Back to home" title="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></a>
 <div class="app">
 <header>
   <h1>Shogi Translator</h1>
