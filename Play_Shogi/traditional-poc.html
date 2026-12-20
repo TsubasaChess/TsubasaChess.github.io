@@ -36,7 +36,7 @@ h2{font-size:17px;color:var(--gold);margin:0 0 9px}.note{font-size:13px;color:va
 <button id="flip">Flip board</button>
 </div>
 <div class="board-wrap"><div class="board" id="board" aria-label="Shogi board"></div></div>
-<div class="status" id="status">Loading individual SVG piece files from the kanji_brown set…</div>
+<div class="status" id="status">Waiting for the local Play Shogi script to start…</div>
 </section>
 <aside class="panel">
 <h2>Piece image test</h2>
@@ -44,14 +44,16 @@ h2{font-size:17px;color:var(--gold);margin:0 0 9px}.note{font-size:13px;color:va
 <div class="sample" id="sample"></div>
 <h2>What this POC checks</h2>
 <p class="note">• 9×9 board layout<br>• Separate images for both sides<br>• Kanji artwork at board size<br>• Promoted-piece artwork<br>• Responsive display on desktop and mobile</p>
-<p class="note">Source: <a href="https://github.com/Kadagaden/shogi-pieces/tree/master/kanji_brown" target="_blank" rel="noopener">Kadagaden / shogi-pieces / kanji_brown</a> (local copies)<br>Artwork license: CC BY 4.0 (see source repository).</p>
+<p class="note">Piece artwork: kanji_brown set, stored locally in this website repository.<br>Artwork license: CC BY 4.0. Attribution is recorded in the local ATTRIBUTION.txt file.</p>
 <p class="note"><a href="./">Back to Play Shogi</a></p>
 </aside>
 </div>
 </main>
 <script>
 (()=>{
-const base='./pieces/kanji_brown/';
+document.getElementById('status').textContent='Local script started. Preparing the board…';
+try {
+const base='/Play_Shogi/pieces/kanji_brown/';
 const files={
 'K':'OU','R':'HI','B':'KA','G':'KI','S':'GI','N':'KE','L':'KY','P':'FU',
 '+R':'RY','+B':'UM','+S':'NG','+N':'NK','+L':'NY','+P':'TO'
@@ -96,6 +98,10 @@ document.getElementById('initial').onclick=()=>{mode='initial';document.getEleme
 document.getElementById('promoted').onclick=()=>{mode='promoted';document.getElementById('promoted').classList.add('active');document.getElementById('initial').classList.remove('active');render();};
 document.getElementById('flip').onclick=()=>{flipped=!flipped;render();};
 renderSamples();render();
+} catch(error) {
+ document.getElementById('status').textContent='JavaScript error: '+(error && error.message ? error.message : String(error));
+ console.error('Traditional Shogi POC error:',error);
+}
 })();
 </script>
 </body></html>
