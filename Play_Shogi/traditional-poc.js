@@ -7,7 +7,7 @@ const files={
 'K':'OU','R':'HI','B':'KA','G':'KI','S':'GI','N':'KE','L':'KY','P':'FU',
 '+R':'RY','+B':'UM','+S':'NG','+N':'NK','+L':'NY','+P':'TO'
 };
-const labels={K:'King',R:'Rook',B:'Bishop',G:'Gold',S:'Silver',N:'Knight',L:'Lance',P:'Pawn','+R':'Promoted rook','+B':'Promoted bishop','+S':'Promoted silver','+N':'Promoted knight','+L':'Promoted lance','+P:'Promoted pawn'};
+const labels={K:'King',R:'Rook',B:'Bishop',G:'Gold',S:'Silver',N:'Knight',L:'Lance',P:'Pawn','+R':'Promoted rook','+B':'Promoted bishop','+S':'Promoted silver','+N':'Promoted knight','+L':'Promoted lance','+P':'Promoted pawn'};
 const asset=(piece)=>base+files[piece]+'.svg';
 const board=document.getElementById('board'),status=document.getElementById('status');
 let mode='initial',flipped=false;
