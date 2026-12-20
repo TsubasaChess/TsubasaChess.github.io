@@ -112,7 +112,4 @@ function newGame(){state=initial();history=[];selected=null;drop=null;busy=false
 $('new').onclick=newGame;$('undo').onclick=()=>{if(!history.length||busy)return;let h=history.pop();if(h.state.turn===-1&&history.length)h=history.pop();state=h.state;moveText=h.moveText;selected=null;drop=null;render()};$('flip').onclick=()=>{flipped=!flipped;render()};$('style').onchange=()=>{const v=$('style').value,flag=v==='traditional'?'flag-jp':v==='international'?'flag-uk':'flag-pl';$('styleFlag').className='flag-icon '+flag;$('styleFlag').setAttribute('aria-label',v==='traditional'?'Japan flag':v==='international'?'United Kingdom flag':'Poland flag');render();};
 newGame();
 })();
-</script></body></html>$('new').onclick=newGame;$('undo').onclick=()=>{if(!history.length||busy)return;let h=history.pop();if(h.state.turn===-1&&history.length)h=history.pop();state=h.state;moveText=h.moveText;selected=null;drop=null;render()};$('flip').onclick=()=>{flipped=!flipped;render()};$('style').onchange=()=>{ $('styleFlag').className='flag-icon '+($('style').value==='traditional'?'flag-jp':'flag-uk'); $('styleFlag').setAttribute('aria-label',$('style').value==='traditional'?'Japan flag':'United Kingdom flag'); render(); };
-newGame();
-})();
 </script></body></html>
