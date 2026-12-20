@@ -27,7 +27,7 @@ h2{font-size:17px;color:var(--gold);margin:0 0 9px}.note{font-size:13px;color:va
 </head>
 <body>
 <main>
-<header><h1>Traditional Shogi Pieces</h1><p>Visual proof of concept · Kadagaden / kanji_brown SVG set</p></header>
+<header><h1>Traditional Shogi Pieces</h1><p>Visual proof of concept · locally hosted kanji_brown SVG set</p></header>
 <div class="layout">
 <section class="panel">
 <div class="controls">
@@ -40,26 +40,24 @@ h2{font-size:17px;color:var(--gold);margin:0 0 9px}.note{font-size:13px;color:va
 </section>
 <aside class="panel">
 <h2>Piece image test</h2>
-<p class="note">These are individual SVG images, not text characters or a single sprite sheet. The board uses separate files for Sente and Gote, so the traditional piece artwork and orientation are preserved.</p>
+<p class="note">These are individual SVG images hosted in this website. The same traditional piece artwork is rotated for the opposite side.</p>
 <div class="sample" id="sample"></div>
 <h2>What this POC checks</h2>
 <p class="note">• 9×9 board layout<br>• Separate images for both sides<br>• Kanji artwork at board size<br>• Promoted-piece artwork<br>• Responsive display on desktop and mobile</p>
-<p class="note">Source: <a href="https://github.com/Kadagaden/shogi-pieces/tree/master/kanji_brown" target="_blank" rel="noopener">Kadagaden / shogi-pieces / kanji_brown</a><br>Artwork license: CC BY 4.0 (see source repository).</p>
+<p class="note">Source: <a href="https://github.com/Kadagaden/shogi-pieces/tree/master/kanji_brown" target="_blank" rel="noopener">Kadagaden / shogi-pieces / kanji_brown</a> (local copies)<br>Artwork license: CC BY 4.0 (see source repository).</p>
 <p class="note"><a href="./">Back to Play Shogi</a></p>
 </aside>
 </div>
 </main>
 <script>
 (()=>{
-const base='https://raw.githubusercontent.com/Kadagaden/shogi-pieces/master/kanji_brown/';
+const base='./pieces/kanji_brown/';
 const files={
-'K':['0GY','1OU'],'R':['0HI','1HI'],'B':['0KA','1KA'],'G':['0KI','1KI'],
-'S':['0GI','1GI'],'N':['0KE','1KE'],'L':['0KY','1KY'],'P':['0FU','1FU'],
-'+R':['0RY','1RY'],'+B':['0UM','1UM'],'+S':['0NG','1NG'],
-'+N':['0NK','1NK'],'+L':['0NY','1NY'],'+P':['0TO','1TO']
+'K':'OU','R':'HI','B':'KA','G':'KI','S':'GI','N':'KE','L':'KY','P':'FU',
+'+R':'RY','+B':'UM','+S':'NG','+N':'NK','+L':'NY','+P':'TO'
 };
 const labels={K:'King',R:'Rook',B:'Bishop',G:'Gold',S:'Silver',N:'Knight',L:'Lance',P:'Pawn','+R':'Promoted rook','+B':'Promoted bishop','+S':'Promoted silver','+N':'Promoted knight','+L':'Promoted lance','+P:'Promoted pawn'};
-const asset=(piece,side)=>base+files[piece][side===1?0:1]+'.svg';
+const asset=(piece)=>base+files[piece]+'.svg';
 const board=document.getElementById('board'),status=document.getElementById('status');
 let mode='initial',flipped=false;
 function initialPosition(){
@@ -78,7 +76,7 @@ function render(){
  const b=mode==='initial'?initialPosition():promotedPosition();board.innerHTML='';
  for(let n=0;n<81;n++){
   const i=flipped?80-n:n,p=b[i],cell=document.createElement('div');cell.className='cell';
-  if(p){const img=document.createElement('img');img.src=asset(p.p,p.s);img.alt=(p.s===1?'Sente ':'Gote ')+labels[p.p];img.loading='eager';img.onerror=()=>{status.textContent='Could not load SVG: '+img.src;};cell.appendChild(img);}
+  if(p){const img=document.createElement('img');img.src=asset(p.p);if(p.s===-1)img.style.transform='rotate(180deg)';img.alt=(p.s===1?'Sente ':'Gote ')+labels[p.p];img.loading='eager';img.onerror=()=>{status.textContent='Could not load SVG: '+img.src;};cell.appendChild(img);}
   if(n%9===0){const c=document.createElement('span');c.className='coord';c.textContent=9-Math.floor(i/9);cell.appendChild(c);}
   board.appendChild(cell);
  }
@@ -90,7 +88,7 @@ function renderSamples(){
  const el=document.getElementById('sample');el.innerHTML='';
  ['K','R','B','G','S','N','L','P','+R','+B','+S','+N','+L','+P'].forEach(p=>{
   const item=document.createElement('div');item.className='sample-item';
-  const img=document.createElement('img');img.src=asset(p,1);img.alt=labels[p];
+  const img=document.createElement('img');img.src=asset(p);img.alt=labels[p];
   const label=document.createElement('div');label.textContent=labels[p];item.append(img,label);el.append(item);
  });
 }
