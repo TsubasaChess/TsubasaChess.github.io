@@ -1,0 +1,9 @@
+Chess piece artwork: Cburnett SVG set
+Author: Colin M. L. Burnett
+Source: https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
+Original artwork: https://en.wikipedia.org/wiki/User:Cburnett/GFDL_images/Chess
+License: GNU General Public License, version 2 or (at your option) any later version (GPL-2.0+).
+The Lichess COPYING.md identifies public/piece/cburnett as Colin M. L. Burnett artwork under GPLv2+: https://github.com/lichess-org/lila/blob/master/COPYING.md
+GPLv2 text: https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+
+These SVG files are copied locally into this repository for offline use. The artwork remains under its original license; it is not relicensed by TsubasaChess.
