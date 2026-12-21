@@ -31,7 +31,8 @@ pl:{subtitle:"Ucz się shogi, wykonując ruchy na interaktywnej planszy.",back:"
 ["Nifu i mat przez drop pionka","Nie wolno mieć dwóch niepromowanych pionków na tej samej kolumnie. Nie wolno też zrzucić pionka, który od razu daje mata.","special"]
 ]}};
 const labels={K:["玉","王","Król"],R:["飛","R","Wieża"],B:["角","B","Goniec"],G:["金","G","Złoty generał"],S:["銀","S","Srebrny generał"],N:["桂","N","Skoczek"],L:["香","L","Lanca"],P:["歩","P","Pion"],"+R":["龍","+R","Promowana wieża"],"+B":["馬","+B","Promowany goniec"],"+S":["全","+S","Promowany srebrny"],"+N":["圭","+N","Promowany skoczek"],"+L":["杏","+L","Promowana lanca"],"+P":["と","+P","Promowany pion"]};
-const promote={R:"+R",B:"+B",S:"+S,N:"+N",L:"+L",P:"+P},demote={"+R":"R","+B":"B","+S":"S","+N":"N","+L":"L","+P":"P"};
+const promote = {R: '+R', B: '+B', S: '+S', N: '+N', L: '+L', P: '+P'};
+const demote = {'+R': 'R', '+B': 'B', '+S': 'S', '+N': 'N', '+L': 'L', '+P': 'P'};
 let lang="ja";let lesson=0;let board=[];let hands={1:[],"-1":[]};let turn=1;let selected=null;let dropType=null;let undo=[];
 const $=id=>document.getElementById(id),xy=i=>[i%9,Math.floor(i/9)],idx=(x,y)=>y*9+x;
 function initial(){board=Array(81).fill(null);const row=["L","N","S","G","K","G","S","N","L"];for(let x=0;x<9;x++){board[x]={t:row[x],s:-1};board[18+x]={t:"P",s:-1};board[54+x]={t:"P",s:1};board[72+x]={t:row[x],s:1}}board[10]={t:"R",s:-1};board[16]={t:"B",s:-1};board[64]={t:"B",s:1};board[70]={t:"R",s:1};hands={1:[],"-1":[]};turn=1}
