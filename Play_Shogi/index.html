@@ -115,8 +115,8 @@ const initial=()=>{let b=Array(81).fill(null),back=['L','N','S','G','K','G','S',
 const xy=i=>[i%9,Math.floor(i/9)], idx=(x,y)=>y*9+x, inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9, zone=(s,y)=>s===1?y<=2:y>=6, dead=(t,s,y)=>{let r=s===1?y:8-y;return (['P','L'].includes(t)&&r===0)|| (['N'].includes(t)&&r<=1)};
 function attacks(pos,from){let p=pos.b[from], [x,y]=xy(from),f=p.s,forward=f===1?-1:1,t=p.t,base=demote[t]||t,dirs=[];
 if(base==='K')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-else if(t==='+R')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-else if(t==='+B')dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+else if(t==='+R')dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+else if(t==='+B')dirs=[[1,1],[1,-1],[-1,1],[-1,-1]];
 else if(t==='G'||['+S','+N','+L','+P'].includes(t))dirs=[[0,forward],[1,forward],[-1,forward],[1,0],[-1,0],[0,-forward]];
 else if(t==='S')dirs=[[0,forward],[1,forward],[-1,forward],[1,-forward],[-1,-forward]];
 else if(t==='N')dirs=[[-1,2*forward],[1,2*forward]];
