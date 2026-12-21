@@ -8,7 +8,7 @@
 const texts={
 ja:{subtitle:"盤面を動かしながら将棋のルールを学びましょう。",back:"↶ 戻る",restart:"最初から",next:"次のレッスン →",tip:"駒を選び、緑のマスへ動かします。持ち駒はクリックしてから空きマスを選びます。",sente:"先手",gote:"後手",promote:"成りますか？",yes:"成る",no:"成らない",topics:[
 ["盤と初期配置","将棋盤は9×9マスです。先手が先に指し、相手の王を詰ませることを目指します。駒は相手側を向けて配置します。","start"],
-["駒の動き","歩・香・桂・銀・金・角・飛と玉の動きを試しましょう。緑のマスが移動できる場所です。","moves"],
+["駒の動き","歩・香・桂・銀・金・角・飛と玉の動きを試しましょう。緑のマスはこの例での移動先です。","moves"],
 ["成り","敵陣の三段目以内に入る、敵陣内で動く、または敵陣から出るときに成れる駒があります。歩・香・桂は行き先によって成りが必須です。","promote"],
 ["持ち駒と打ち","取った駒は持ち駒になり、自分の手番に空いているマスへ打てます。打ち歩詰め、二歩、行き所のない駒などの禁止ルールがあります。","drop"],
 ["王手と詰み","王手されたら、王を逃がす、攻撃駒を取る、または合駒で防ぎます。詰みは王手を解消する合法手がない状態です。","check"],
@@ -16,7 +16,7 @@ ja:{subtitle:"盤面を動かしながら将棋のルールを学びましょう
 ]},
 en:{subtitle:"Learn shogi by moving pieces on an interactive board.",back:"↶ Back",restart:"Restart",next:"Next lesson →",tip:"Select a piece, then a highlighted square. Click a captured piece in hand to drop it on an empty square.",sente:"Sente",gote:"Gote",promote:"Promote this piece?",yes:"Promote",no:"Do not promote",topics:[
 ["The board and setup","Shogi is played on a 9×9 board. Sente (Black) moves first. The goal is to checkmate the opponent's king. Pieces point toward the opponent.","start"],
-["How pieces move","Try the pawn, lance, knight, silver, gold, bishop, rook and king. Green squares show legal movement for this lesson's position.","moves"],
+["How pieces move","Try the pawn, lance, knight, silver, gold, bishop, rook and king. Green squares show movement options in this example.","moves"],
 ["Promotion","A promotable piece may promote when it moves into, within, or out of the opponent's promotion zone (the far three ranks). Pawn, lance and knight must promote when they would otherwise have no legal move.","promote"],
 ["Captured pieces and drops","Captured pieces change sides and return to their unpromoted form. On your turn, drop a piece from your hand onto an empty square. Pawn-drop mate, nifu and dead-rank drops are forbidden.","drop"],
 ["Check and checkmate","When your king is in check, you must escape, capture the checking piece, or block the attack where possible. Checkmate means no legal response remains.","check"],
@@ -24,7 +24,7 @@ en:{subtitle:"Learn shogi by moving pieces on an interactive board.",back:"↶ B
 ]},
 pl:{subtitle:"Ucz się shogi, wykonując ruchy na interaktywnej planszy.",back:"↶ Cofnij",restart:"Od początku",next:"Następna lekcja →",tip:"Wybierz figurę, a potem podświetlone pole. Aby wykonać drop, kliknij figurę w ręce, a następnie puste pole.",sente:"Sente (czarne)",gote:"Gote (białe)",promote:"Promować figurę?",yes:"Promuj",no:"Bez promocji",topics:[
 ["Plansza i ustawienie","Shogi rozgrywa się na planszy 9×9. Zaczyna sente (czarne). Celem jest danie mata królowi przeciwnika. Figury są skierowane w stronę przeciwnika.","start"],
-["Jak poruszają się figury","Wypróbuj ruchy pionka, lancy, skoczka, srebrnego generała, złotego generała, gońca, wieży i króla. Zielone pola oznaczają dozwolone ruchy w tym przykładzie.","moves"],
+["Jak poruszają się figury","Wypróbuj ruchy pionka, lancy, skoczka, srebrnego generała, złotego generała, gońca, wieży i króla. Zielone pola pokazują możliwe ruchy w tym przykładzie.","moves"],
 ["Promocja","Figurę można promować, gdy wchodzi do strefy promocji przeciwnika, porusza się w niej lub ją opuszcza. Strefa obejmuje trzy ostatnie rzędy. Pion, lanca i skoczek muszą się promować, jeśli inaczej nie miałyby legalnego ruchu.","promote"],
 ["Zbite figury i drop","Zbite figury przechodzą do ręki bijącego i wracają do wersji niepromowanej. W swojej turze można wykonać drop na puste pole. Zabronione są m.in. mat przez drop pionka, nifu i drop na pole bez możliwego dalszego ruchu.","drop"],
 ["Szach i mat","Po szachu trzeba uciec królem, zbić atakującą figurę albo zasłonić atak, jeśli to możliwe. Mat oznacza brak jakiejkolwiek legalnej obrony.","check"],
@@ -57,7 +57,7 @@ else if(t==="+R"){slides=[[1,0],[-1,0],[0,1],[0,-1]];steps=[[1,1],[1,-1],[-1,1],
 else if(t==="+B"){slides=[[1,1],[1,-1],[-1,1],[-1,-1]];steps=[[1,0],[-1,0],[0,1],[0,-1]]}
 let out=[];for(const [dx,dy] of steps){let a=x+dx,b=y+dy;if(a>=0&&a<9&&b>=0&&b<9)out.push(idx(a,b))}
 for(const [dx,dy] of slides){let a=x+dx,b=y+dy;while(a>=0&&a<9&&b>=0&&b<9){let i=idx(a,b);out.push(i);if(board[i])break;a+=dx;b+=dy}}return out}
-function destinations(from){const p=board[from];return attacks(from).filter(i=>board[i]?.s!==p.s)}
+function destinations(from){const p=board[from];return attacks(from).filter(i=>board[i]?.s!==p.s&&board[i]?.t!=="K")}
 function dropTargets(t,s){let out=[];for(let i=0;i<81;i++){if(board[i])continue;let [x,y]=xy(i);if(dead(t,s,y))continue;if(t==="P"&&board.some((p,j)=>p&&p.s===s&&p.t==="P"&&xy(j)[0]===x))continue;out.push(i)}return out}
 function render(){const root=$("board");root.innerHTML="";for(let i=0;i<81;i++){let p=board[i],btn=document.createElement("button");btn.className="cell";btn.dataset.i=i;if(selected===i)btn.classList.add("selected");if((selected!==null&&destinations(selected).includes(i))||(dropType&&dropTargets(dropType,turn).includes(i)))btn.classList.add(p?"capture":"target");if(p){let v=labels[p.t][lang==="ja"?0:lang==="en"?1:2];if(p.s===-1)btn.style.transform="rotate(180deg)";let span=document.createElement("span");span.textContent=v;span.className=p.t[0]==="+"?"prom":"";btn.append(span)}if(i%9===0){let c=document.createElement("small");c.textContent=9-Math.floor(i/9);btn.append(c)}btn.onclick=()=>click(i);root.append(btn)}
 renderHand(-1,$("gote"));renderHand(1,$("sente"));$("turnLabel").textContent=turn===1?texts[lang].sente:texts[lang].gote}
