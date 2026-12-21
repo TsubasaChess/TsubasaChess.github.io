@@ -29,8 +29,7 @@ pl:{subtitle:"Ucz się shogi, wykonując ruchy na interaktywnej planszy.",back:"
 ["Zbite figury i drop","Zbite figury przechodzą do ręki bijącego i wracają do wersji niepromowanej. W swojej turze można wykonać drop na puste pole. Zabronione są m.in. mat przez drop pionka, nifu i drop na pole bez możliwego dalszego ruchu.","drop"],
 ["Szach i mat","Po szachu trzeba uciec królem, zbić atakującą figurę albo zasłonić atak, jeśli to możliwe. Mat oznacza brak jakiejkolwiek legalnej obrony.","check"],
 ["Nifu i mat przez drop pionka","Nie wolno mieć dwóch niepromowanych pionków na tej samej kolumnie. Nie wolno też zrzucić pionka, który od razu daje mata.","special"]
-]}}
-};
+]}};
 const labels={K:["玉","王","Król"],R:["飛","R","Wieża"],B:["角","B","Goniec"],G:["金","G","Złoty generał"],S:["銀","S","Srebrny generał"],N:["桂","N","Skoczek"],L:["香","L","Lanca"],P:["歩","P","Pion"],"+R":["龍","+R","Promowana wieża"],"+B":["馬","+B","Promowany goniec"],"+S":["全","+S","Promowany srebrny"],"+N":["圭","+N","Promowany skoczek"],"+L":["杏","+L","Promowana lanca"],"+P":["と","+P","Promowany pion"]};
 const promote={R:"+R",B:"+B",S:"+S,N:"+N",L:"+L",P:"+P},demote={"+R":"R","+B":"B","+S":"S","+N":"N","+L":"L","+P":"P"};
 let lang="ja",lesson=0,board=[],hands={1:[], "-1":[]},turn=1,selected=null,dropType=null,undo=[];
@@ -63,7 +62,7 @@ function render(){const root=$("board");root.innerHTML="";for(let i=0;i<81;i++){
 renderHand(-1,$("gote"));renderHand(1,$("sente"));$("turnLabel").textContent=turn===1?texts[lang].sente:texts[lang].gote}
 function renderHand(s,el){el.innerHTML="";let counts={};hands[s].forEach(t=>counts[t]=(counts[t]||0)+1);Object.keys(counts).forEach(t=>{let b=document.createElement("button");b.textContent=labels[t][lang==="ja"?0:lang==="en"?1:2]+" "+counts[t];if(dropType===t&&turn===s)b.classList.add("active");b.onclick=()=>{if(turn!==s)return;dropType=dropType===t?null:t;selected=null;render()};el.append(b)})}
 function click(i){if(dropType){if(dropTargets(dropType,turn).includes(i)){snap();hands[turn].splice(hands[turn].indexOf(dropType),1);board[i]={t:dropType,s:turn};finish();return}dropType=null}
-if(selected!==null&&destinations(selected).includes(i)){const p=board[selected],[x,y]=xy(i),[,fy]=xy(selected),can=promote[p.t]&&(zone(p.s,y)||zone(p.s,fy));snap();board[i]=board[selected];board[selected]=null;if(can){const answer=confirm(texts[lang].promote+"\nOK = "+texts[lang].yes+" / Cancel = "+texts[lang].no);if(answer)board[i].t=promote[board[i].t];else if(dead(board[i].t,board[i].s,y))board[i].t=promote[board[i].t]}finish();return}
+if(selected!==null&&destinations(selected).includes(i)){const p=board[selected],[x,y]=xy(i),[,fy]=xy(selected),can=promote[p.t]&&(zone(p.s,y)||zone(p.s,fy));snap();if(board[i])hands[turn].push(demote[board[i].t]||board[i].t);board[i]=board[selected];board[selected]=null;if(can){const answer=confirm(texts[lang].promote+"\nOK = "+texts[lang].yes+" / Cancel = "+texts[lang].no);if(answer)board[i].t=promote[board[i].t];else if(dead(board[i].t,board[i].s,y))board[i].t=promote[board[i].t]}finish();return}
 selected=board[i]?.s===turn?i:null;render()}
 function finish(){turn=-turn;selected=null;dropType=null;$("status").textContent="";render()}
 function renderAll(){const d=texts[lang],item=d.topics[lesson];$("subtitle").textContent=d.subtitle;$("back").textContent=d.back;$("restart").textContent=d.restart;$("next").textContent=d.next;$("tip").textContent=d.tip;$("topic").textContent=item[0];$("intro").textContent=item[1];$("lessons").innerHTML="";d.topics.forEach((x,i)=>{let b=document.createElement("button");b.className="lesson"+(i===lesson?" active":"");b.textContent=(i+1)+". "+x[0];b.onclick=()=>load(i);$("lessons").append(b)});render()}
