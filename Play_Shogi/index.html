@@ -191,10 +191,10 @@ function speakComputerMove(m,pos){
   phrase=digits[file]+' '+digits[rank]+' '+(namesJA[piece]||'こま')+(m.drop?' うち':m.prom?' なり':'');
   lang='ja-JP';rate=.85;
  }else if(isPolish){
-  phrase=(namesPL[promotedPiece]||namesPL[piece]||'figura')+' '+file+' '+rank+(m.drop?' drop':m.prom?', promocja':', bez promocji');
+  phrase=(namesPL[piece]||'figura')+' '+file+' '+rank+(m.drop?' drop':m.prom?', promocja':', bez promocji');
   lang='pl-PL';
  }else{
-  phrase=(namesEN[promotedPiece]||namesEN[piece]||'Piece')+' '+file+' '+rank+(m.drop?' drop':m.prom?', promotion':', no promotion');
+  phrase=(namesEN[piece]||'Piece')+' '+file+' '+rank+(m.drop?' drop':m.prom?', promotion':', no promotion');
   lang='en-US';
  }
  window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(phrase);u.lang=lang;u.rate=rate;
