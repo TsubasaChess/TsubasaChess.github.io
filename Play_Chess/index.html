@@ -27,7 +27,7 @@ h1{font-size:clamp(22px,2.4vw,32px);line-height:1.15}
 .position-panel{flex:none;margin:0;padding:10px}
 .position-panel h3{margin:4px 0}
 .position-panel .moves{max-height:44px;min-height:24px;overflow:auto;padding:5px}
-@media(max-width:700px){body{height:auto;min-height:100dvh;overflow:auto;padding:12px}main{width:100%;height:auto;min-height:0}.layout{grid-template-columns:1fr}.layout>section.panel{overflow:visible}.layout>aside{overflow:visible}.board-wrap{flex:none;aspect-ratio:1;width:100%}#board{display:grid;width:min(100%,590px);height:auto;aspect-ratio:1;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));flex:none}.game-actions{flex-wrap:wrap}.moves-panel{flex:none}.moves-panel .moves{max-height:250px}.position-panel{flex:none}}
+@media(max-width:700px){body{height:auto;min-height:100dvh;overflow:auto;padding:12px}main{width:100%;height:auto;min-height:0}.layout{grid-template-columns:1fr}.layout>section.panel{overflow:visible}.layout>aside{overflow:visible}.board-wrap{flex:0 0 auto;width:100%;height:auto;aspect-ratio:1;max-width:590px;margin:0 auto}#board{display:grid;width:100%;height:100%;aspect-ratio:1;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));flex:none}.game-actions{flex-wrap:wrap}.moves-panel{flex:none}.moves-panel .moves{height:250px;max-height:250px;min-height:250px;overflow:auto}.position-panel{flex:none}}
 @media(max-height:650px) and (min-width:701px){.opponent-avatar{width:58px;height:68px}.opponent-panel{padding:5px 8px}.status{padding:5px 8px}.game-actions button{padding:6px 10px}}
 
 .right-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0 0 2px;padding:0 4px}
@@ -100,7 +100,9 @@ function moveOrder(pos,m){
  const f=m.to%8,r=m.to>>3;v+=(7-(Math.abs(3.5-f)+Math.abs(3.5-r)))*2;
  return v;
 }
-function search(pos,depth,alpha,beta,ply){
+let searchNodes=0;
+async function search(pos,depth,alpha,beta,ply){
+ if(++searchNodes%160===0)await new Promise(resolve=>setTimeout(resolve,0));
  const moves=pos.moves();
  if(!moves.length)return pos.check(pos.turn)?-MATE_SCORE+ply:0;
  if(depth<=0)return evaluatePosition(pos);
@@ -108,27 +110,30 @@ function search(pos,depth,alpha,beta,ply){
  let best=-Infinity;
  for(const m of moves){
   const child=new C(pos.fen());child.make(m);
-  const score=-search(child,depth-1,-beta,-alpha,ply+1);
+  const score=-await search(child,depth-1,-beta,-alpha,ply+1);
   if(score>best)best=score;
   if(score>alpha)alpha=score;
   if(alpha>=beta)break;
  }
  return best;
 }
-function ai(){
+async function ai(){
  if(clockStopped)return;
  const ms=g.moves();
  if(!ms.length){busy=false;draw();return;}
  const depth=[4,4,3,3,2,2,1][opponentIndex];
  ms.sort((a,b)=>moveOrder(g,b)-moveOrder(g,a));
  let best=-Infinity,chosen=ms[0],alpha=-Infinity;
+ searchNodes=0;
  for(const m of ms){
+  if(clockStopped)return;
   const child=new C(g.fen());child.make(m);
-  const score=-search(child,depth-1,-Infinity,-alpha,1);
+  const score=-await search(child,depth-1,-Infinity,-alpha,1);
   if(score>best){best=score;chosen=m;}
   if(score>alpha)alpha=score;
   if(best>=MATE_SCORE-2)break;
  }
+ if(clockStopped)return;
  const before=new C(g.fen());const san=g.san(chosen),mover=g.turn;
  hist.push({fen:g.fen(),moves:[...moveList],clocks:{...clocks},lastMove:lastMove?{...lastMove}:null});
  if(!completeClockMove(mover)){busy=false;draw();return;}
