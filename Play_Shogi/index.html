@@ -16,7 +16,7 @@ button:hover,select:hover{border-color:var(--gold)}button.primary{background:#76
 .cell{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:#e8c58a;border:1px solid #9a713e;color:#17120c;font-family:serif;font-size:clamp(20px,4vw,42px);font-weight:bold;cursor:pointer;user-select:none;padding:0}
 .cell.selected{background:#f4df61}.cell.target:after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#286d42aa}.cell.capture:after{content:"";position:absolute;inset:5%;border:3px solid #286d42aa;border-radius:50%}
 .piece{display:flex;align-items:center;justify-content:center;width:88%;height:88%;line-height:1;transform:scaleX(.9)}.piece img{display:block;width:100%;height:100%;object-fit:contain}.piece.promoted{color:#a32216}.hand-piece{width:30px;height:30px;object-fit:contain;vertical-align:middle}.hand-piece.opponent{transform:rotate(180deg)}
-.coords{position:absolute;font:9px Arial;color:#79502b;right:2px;bottom:1px;opacity:.7}
+.coords{position:absolute;font:9px Arial;color:#79502b;opacity:.7;pointer-events:none}.coords.file-label{top:2px;right:2px}.coords.rank-label{bottom:2px;left:2px}.coords.coord-pair{top:2px;right:2px;font-size:8px}
 .hand{display:flex;align-items:center;gap:5px;width:100%;height:58px;min-height:58px;max-height:58px;flex:none;overflow:hidden;background:#172436;border:1px solid var(--line);border-radius:9px;padding:5px 7px}.hand button{flex:none;margin:0;padding:4px 6px;font-family:serif;font-size:18px}.hand button.active{outline:2px solid var(--gold)}
 .status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.muted{color:var(--muted);font-size:13px;line-height:1.5}.moves{max-height:calc(100vh - 300px);overflow:auto;background:#172436;border-radius:8px;padding:10px;font:13px/1.8 monospace;white-space:pre-wrap}
 @media(max-width:700px){body{padding:12px}.layout{grid-template-columns:1fr}.panel{padding:11px}.board-wrap{max-width:min(590px,calc(100vw - 48px))}.cell{font-size:clamp(18px,7vw,34px)}.moves{max-height:260px}}
@@ -135,11 +135,26 @@ const hand=pos.h[s];for(let t of ['R','B','G','S','N','L','P'])if(hand.includes(
 return out}
 function apply(pos,m){let n={b:pos.b.map(p=>p?{...p}:null),h:{1:[...pos.h[1]],'-1':[...pos.h[-1]]},turn:-pos.turn,ply:pos.ply+1};if(m.drop){n.h[pos.turn].splice(n.h[pos.turn].indexOf(m.drop),1);n.b[m.to]={t:m.drop,s:pos.turn}}else{let p=n.b[m.from];n.b[m.from]=null;if(n.b[m.to])n.h[pos.turn].push(demote[n.b[m.to].t]||n.b[m.to].t);n.b[m.to]={t:m.prom?promote[p.t]:p.t,s:p.s}}return n}
 function legalMoves(pos,s=pos.turn){return pseudo(pos,s).filter(m=>{let next=apply({...pos,turn:s},m);if(inCheck(next,s))return false;if(m.drop==='P'&&inCheck(next,-s)){let escapes=pseudo(next,-s).some(reply=>!inCheck(apply(next,reply),-s));if(!escapes)return false}return true})}
-function notation(m,pos){if(m.drop)return m.drop+'*'+sqName(m.to);let p=pos.b[m.from];return (p.t)+(m.prom?'+':'')+sqName(m.to)}
-function sqName(i){let [x,y]=xy(i);return (9-x)+(y+1)}
+function notation(m,pos){
+ const square=i=>{const [x,y]=xy(i);return {file:9-x,rank:y+1}};
+ const rankKanji=['','一','二','三','四','五','六','七','八','九'],fileWide=['','１','２','３','４','５','６','７','８','９'];
+ const dest=square(m.to);
+ if(m.drop)return {japanese:fileWide[dest.file]+rankKanji[dest.rank]+kanji[m.drop]+'打',international:m.drop+'*'+dest.file+dest.rank};
+ const p=pos.b[m.from],from=square(m.from),fromY=xy(m.from)[1],toY=xy(m.to)[1];
+ const canPromote=!!promote[p.t]&&(zone(p.s,fromY)||zone(p.s,toY)),promoted=m.prom===true,declined=canPromote&&!promoted;
+ return {japanese:fileWide[dest.file]+rankKanji[dest.rank]+kanji[p.t]+(promoted?'成':declined?'不成':'')+'('+from.file+from.rank+')',
+ international:p.t+'('+from.file+from.rank+')'+(pos.b[m.to]?'x':'-')+dest.file+dest.rank+(promoted?'+':declined?'=':'')};
+}
 function snapshot(){history.push({lastMove:lastMove?{...lastMove}:null,state:{b:state.b.map(p=>p?{...p}:null),h:{1:[...state.h[1]],'-1':[...state.h[-1]]},turn:state.turn,ply:state.ply},moveText:[...moveText],clocks:{...clocks}})}
-function render(){let el=$('board');el.innerHTML='';legal=legalMoves(state);for(let n=0;n<81;n++){let i=flipped?80-n:n,p=state.b[i],btn=document.createElement('button');btn.className='cell';btn.type='button';btn.dataset.i=i;if(lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add('last-move');if(selected===i)btn.classList.add('selected');if(legal.some(m=>m.to===i&&(m.from===selected||m.drop===drop)))btn.classList.add(p?'capture':'target');let span=document.createElement('span');span.className='piece'+(p&&p.t[0]==='+'?' promoted':'');if(p){let img=document.createElement('img');img.src=pieceAsset(p.t,p.s);img.alt=(p.s===1?'Sente ':'Gote ')+(names[demote[p.t]||p.t]||p.t);if((p.s===-1)!==flipped)img.style.transform='rotate(180deg)';span.append(img)}btn.append(span);if(n%9===0){let c=document.createElement('span');c.className='coords';c.textContent=9-Math.floor(i/9);btn.append(c)}btn.onclick=()=>boardClick(i);el.append(btn)}
-renderHand(-playerSide,$('goteHand'));renderHand(playerSide,$('senteHand'));if($('status'))$('status').textContent=busy?opponents[opponentIndex][1]+' is thinking…':state.turn===playerSide?'Your turn.':opponents[opponentIndex][1]+' to move.';$('moves').textContent=moveText.length?moveText.map((m,i)=>(Math.floor(i/2)+1)+((i%2)?'... ':' . ')+m).join('\n'):'Game started.';updateClockDisplay()}
+function render(){let el=$('board');el.innerHTML='';legal=legalMoves(state);for(let n=0;n<81;n++){let i=flipped?80-n:n,p=state.b[i],btn=document.createElement('button');btn.className='cell';btn.type='button';btn.dataset.i=i;if(lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add('last-move');if(selected===i)btn.classList.add('selected');if(legal.some(m=>m.to===i&&(m.from===selected||m.drop===drop)))btn.classList.add(p?'capture':'target');let span=document.createElement('span');span.className='piece'+(p&&p.t[0]==='+'?' promoted':'');if(p){let img=document.createElement('img');img.src=pieceAsset(p.t,p.s);img.alt=(p.s===1?'Sente ':'Gote ')+(names[demote[p.t]||p.t]||p.t);if((p.s===-1)!==flipped)img.style.transform='rotate(180deg)';span.append(img)}btn.append(span);const [fileX,rankY]=xy(i),fileNo=9-fileX,rankNo=rankY+1;
+if($('style').value==='traditional'){
+ let f=document.createElement('span');f.className='coords file-label';f.textContent=fileNo;btn.append(f);
+ let r=document.createElement('span');r.className='coords rank-label';r.textContent=['','一','二','三','四','五','六','七','八','九'][rankNo];btn.append(r);
+}else{
+ let q=document.createElement('span');q.className='coords coord-pair';q.textContent=String(fileNo)+rankNo;btn.append(q);
+}
+btn.onclick=()=>boardClick(i);el.append(btn)}
+renderHand(-playerSide,$('goteHand'));renderHand(playerSide,$('senteHand'));if($('status'))$('status').textContent=busy?opponents[opponentIndex][1]+' is thinking…':state.turn===playerSide?'Your turn.':opponents[opponentIndex][1]+' to move.';$('moves').textContent=moveText.length?moveText.map((m,i)=>$('style').value==='traditional'?(i+1)+' '+m.japanese:(i+1)+'. '+m.international).join('\n'):'Game started.';updateClockDisplay()}
 function renderHand(s,el){el.innerHTML='';let counts={};state.h[s].forEach(t=>counts[t]=(counts[t]||0)+1);for(let t of ['R','B','G','S','N','L','P'])if(counts[t]){let b=document.createElement('button');let img=document.createElement('img');img.src=pieceAsset(t,s);img.alt=(s===1?'Sente ':'Gote ')+names[t];img.className='hand-piece'+(s===-1?' opponent':'');b.append(img);b.append(' '+counts[t]);b.disabled=s!==playerSide||state.turn!==playerSide||busy;b.className=drop===t&&s===1?'active':'';b.onclick=()=>{selected=null;drop=drop===t?null:t;render()};el.append(b)}}
 function boardClick(i){if(busy||state.turn!==playerSide)return;let p=state.b[i];if(drop){let m=legal.find(m=>m.drop===drop&&m.to===i);if(m){makeMove(m);return}if(p?.s===playerSide){drop=null;selected=i;render();return}return}if(selected!==null){let opts=legal.filter(m=>m.from===selected&&m.to===i);if(opts.length){let m=opts.find(m=>m.prom)||opts[0];if(opts.some(x=>x.prom)&&opts.some(x=>!x.prom)){showShogiPromotion(opts);return}makeMove(m);return}}if(p?.s===playerSide){selected=i;render()}else{selected=null;render()}}
 function showShogiPromotion(opts){
@@ -164,17 +179,29 @@ const shogiCharacterLines={frieren:{pl:["Dobrze. Zobaczmy, dokąd nas to zaprowa
 function speakCharacterLine(){if(opponentIndex!==0&&opponentIndex!==2)return;if(!$('sound').checked||!('speechSynthesis'in window))return;const lang=$('style').value==='international'?'en':'pl',pool=shogiCharacterLines[opponentIndex===0?'frieren':'fern'][lang],phrase=pool[Math.floor(Math.random()*pool.length)],u=new SpeechSynthesisUtterance(phrase);u.lang=lang==='pl'?'pl-PL':'en-US';const voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase())),female=/female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i;u.voice=voices.find(v=>female.test(v.name))||voices[0];if(opponentIndex===2){u.pitch=1.22;u.rate=1.08}else{u.pitch=.9;u.rate=.93}speechSynthesis.speak(u);}
 function speakComputerMove(m,pos){
  if(!$('sound').checked||!('speechSynthesis'in window))return;
- const piece=pos.b[m.from]||{t:m.drop,s:-1},type=m.drop?m.drop:piece.t,base=demote[type]||type;
+ const piece=m.drop?m.drop:pos.b[m.from].t,promotedPiece=m.prom?promote[piece]:piece;
+ const [fx,fy]=xy(m.to),file=9-fx,rank=fy+1;
  const namesPL={K:'król',R:'wieża',B:'goniec',G:'złoty generał',S:'srebrny generał',N:'skoczek',L:'lanca',P:'pion','+R':'smoczy król','+B':'smoczy koń','+S':'promowany srebrny generał','+N':'promowany skoczek','+L':'promowana lanca','+P':'promowany pion'};
- const namesJA={K:'玉将',R:'飛車',B:'角行',G:'金将',S:'銀将',N:'桂馬',L:'香車',P:'歩兵','+R':'竜王','+B':'竜馬','+S':'成銀','+N':'成桂','+L':'成香','+P':'と金'};
- const sq=i=>{const [x,y]=xy(i);return (9-x)+' '+(y+1)};
+ const namesEN={K:'King',R:'Rook',B:'Bishop',G:'Gold General',S:'Silver General',N:'Knight',L:'Lance',P:'Pawn','+R':'Dragon King','+B':'Dragon Horse','+S':'Promoted Silver','+N':'Promoted Knight','+L':'Promoted Lance','+P':'Tokin'};
+ const namesJA={K:'ぎょくしょう',R:'ひしゃ',B:'かくぎょう',G:'きんしょう',S:'ぎんしょう',N:'けいま',L:'きょうしゃ',P:'ふひょう','+R':'りゅうおう','+B':'りゅうま','+S':'なりぎん','+N':'なりけい','+L':'なりきょう','+P':'ときん'};
+ const isJapanese=$('style').value==='traditional',isPolish=$('style').value==='polish';
  let phrase,lang,rate=.9;
- if($('style').value==='traditional'){const [x,y]=xy(m.to);phrase=(9-x)+(['','一','二','三','四','五','六','七','八','九'][y+1])+(namesJA[type]||namesJA[base]||'');if(m.drop)phrase+='打';if(m.prom)phrase+='成';lang='ja-JP';rate=.85;}
- else if($('style').value==='polish'){const name=namesPL[type]||namesPL[base]||'figura';phrase=m.drop?name+' na '+sq(m.to):name+' z pola '+sq(m.from)+' na pole '+sq(m.to);if(m.prom)phrase+=', promuje';lang='pl-PL';}
- else{const name=names[base]||base;phrase=m.drop?name+' drops on '+sq(m.to):name+' from '+sq(m.from)+' to '+sq(m.to);if(m.prom)phrase+=', promotes';lang='en-US';}
- window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(phrase);u.lang=lang;u.rate=rate;if(opponentIndex===2){u.pitch=1.22;u.rate=Math.min(1.12,rate*1.12)}else if(opponentIndex===0){u.pitch=.9;u.rate=rate*.94}
+ if(isJapanese){
+  const digits=['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
+  phrase=digits[file]+' '+digits[rank]+' '+(namesJA[piece]||'こま')+(m.drop?' うち':m.prom?' なり':'');
+  lang='ja-JP';rate=.85;
+ }else if(isPolish){
+  phrase=(namesPL[promotedPiece]||namesPL[piece]||'figura')+' '+file+' '+rank+(m.drop?' drop':m.prom?', promocja':', bez promocji');
+  lang='pl-PL';
+ }else{
+  phrase=(namesEN[promotedPiece]||namesEN[piece]||'Piece')+' '+file+' '+rank+(m.drop?' drop':m.prom?', promotion':', no promotion');
+  lang='en-US';
+ }
+ window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(phrase);u.lang=lang;u.rate=rate;
+ if(opponentIndex===2){u.pitch=1.22;u.rate=Math.min(1.12,rate*1.12)}else if(opponentIndex===0){u.pitch=.9;u.rate=rate*.94}
  const voices=window.speechSynthesis.getVoices(),matching=voices.filter(v=>v.lang.toLowerCase().startsWith(lang.toLowerCase()));
- const female=/female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i,male=/male|man|david|mark|guy|james|daniel|george|thomas|matthew/i;const preferred=matching.find(v=>(opponents[opponentIndex][2]==='♀'?female:male).test(v.name));
+ const female=/female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i,male=/male|man|david|mark|guy|james|daniel|george|thomas|matthew/i;
+ const preferred=matching.find(v=>(opponents[opponentIndex][2]==='♀'?female:male).test(v.name));
  if(preferred||matching[0])u.voice=preferred||matching[0];window.speechSynthesis.speak(u);
 }
 function newGame(){state=initial();history=[];selected=null;drop=null;lastMove=null;busy=false;flipped=playerSide===-1;moveText=[];computerMoveCount=0;clocks={1:910000,'-1':910000};clockLast=Date.now();clockStopped=false;render();if([0,2].includes(opponentIndex))setTimeout(speakCharacterLine,900);if(state.turn!==playerSide){busy=true;render();setTimeout(computerMove,900)}}
