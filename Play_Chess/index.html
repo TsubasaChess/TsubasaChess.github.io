@@ -27,7 +27,7 @@ h1{font-size:clamp(22px,2.4vw,32px);line-height:1.15}
 .position-panel{flex:none;margin:0;padding:10px}
 .position-panel h3{margin:4px 0}
 .position-panel .moves{max-height:44px;min-height:24px;overflow:auto;padding:5px}
-@media(max-width:700px){body{height:auto;min-height:100dvh;overflow:auto;padding:12px}main{width:100%;height:auto;min-height:0}.layout{grid-template-columns:1fr}.layout>section.panel{overflow:visible}.layout>aside{overflow:visible}.board-wrap{flex:none;aspect-ratio:1}#board{width:min(100%,590px);height:auto}.game-actions{flex-wrap:wrap}.moves-panel{flex:none}.moves-panel .moves{max-height:250px}.position-panel{flex:none}}
+@media(max-width:700px){body{height:auto;min-height:100dvh;overflow:auto;padding:12px}main{width:100%;height:auto;min-height:0}.layout{grid-template-columns:1fr}.layout>section.panel{overflow:visible}.layout>aside{overflow:visible}.board-wrap{flex:none;aspect-ratio:1;width:100%}#board{display:grid;width:min(100%,590px);height:auto;aspect-ratio:1;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));flex:none}.game-actions{flex-wrap:wrap}.moves-panel{flex:none}.moves-panel .moves{max-height:250px}.position-panel{flex:none}}
 @media(max-height:650px) and (min-width:701px){.opponent-avatar{width:58px;height:68px}.opponent-panel{padding:5px 8px}.status{padding:5px 8px}.game-actions button{padding:6px 10px}}
 
 .right-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0 0 2px;padding:0 4px}
