@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shogi Rules | TsubasaChess</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--line:#46566b;--gold:#e6a84b;--text:#edf2f7;--muted:#a8b5c5}*{box-sizing:border-box}body{margin:0;padding:18px;background:radial-gradient(ellipse at top,#1a2a40,#101827 65%);color:var(--text);font:15px Arial,sans-serif}main{max-width:1200px;margin:auto}.home{color:var(--gold);text-decoration:none;font-weight:bold}header{text-align:center;margin:10px 0 22px}h1{color:var(--gold);margin:0;font-size:clamp(28px,4vw,40px)}header p{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(320px,650px) minmax(280px,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 8px 24px #0003}.board{display:grid;grid-template-columns:repeat(9,1fr);width:min(100%,620px);aspect-ratio:1;margin:auto;border:5px solid #76552d;background:#d7ad69}.cell{border:1px solid #88643c;border-radius:0;padding:0;display:grid;place-items:center;position:relative;background:#e7c487;color:#1c1711;font-size:clamp(17px,3.8vw,39px);cursor:pointer;font-family:serif;font-weight:700}.cell.selected{box-shadow:inset 0 0 0 4px #facc15}.cell.target:after{content:"";width:23%;height:23%;border-radius:50%;background:#166534;opacity:.65}.cell.capture:after{content:"";position:absolute;inset:3px;border:4px solid #166534;border-radius:5px;opacity:.7}.cell small{position:absolute;top:1px;left:2px;font:9px Arial;color:#6b4c29}.cell .prom{color:#b3261e}.hands{display:flex;justify-content:space-between;gap:8px;margin:8px 0;flex-wrap:wrap}.hand{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.hand button{min-width:36px;background:#d7ad69;color:#241a10;border-color:#9c7445;font-family:serif;font-size:18px}.hand button.active{outline:3px solid #facc15}.controls,.lang{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}button{background:#26374c;color:var(--text);border:1px solid #53647a;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}button:hover{border-color:var(--gold)}button.primary,.lang button.active{background:#49391f;border-color:var(--gold)}.lesson-list{display:grid;gap:7px;margin:12px 0}.lesson{text-align:left;width:100%}.lesson.active{border-color:var(--gold);background:#49391f}.desc{min-height:110px;line-height:1.55}.status{color:var(--gold);min-height:24px;margin-top:8px}.muted{color:var(--muted)}@media(max-width:850px){.layout{grid-template-columns:1fr}.board{width:min(100%,590px)}}
+</style></head><body><main><a class="home" href="../">← TsubasaChess Tools</a><header><h1>Shogi Rules</h1><p id="subtitle">Learn shogi with interactive examples.</p><div class="lang"><button data-lang="ja" class="active">日本語</button><button data-lang="en">English</button><button data-lang="pl">Polski</button></div></header>
+<div class="layout"><section class="panel"><div class="hands"><div class="hand" id="gote"></div><strong id="turnLabel">先手</strong><div class="hand" id="sente"></div></div><div id="board" class="board"></div><div class="controls"><button id="back">↶ Back</button><button id="restart">Restart</button><button id="next" class="primary">Next lesson →</button></div><div id="status" class="status"></div></section><aside class="panel"><h2 id="topic">レッスンを選択</h2><p id="intro" class="desc"></p><div id="lessons" class="lesson-list"></div><p class="muted" id="tip">駒を選び、移動先を選んでください。</p></aside></div></main>
+<script>
+const texts={
+ja:{subtitle:"盤面を動かしながら将棋のルールを学びましょう。",back:"↶ 戻る",restart:"最初から",next:"次のレッスン →",tip:"駒を選び、緑のマスへ動かします。持ち駒はクリックしてから空きマスを選びます。",sente:"先手",gote:"後手",promote:"成りますか？",yes:"成る",no:"成らない",topics:[
+["盤と初期配置","将棋盤は9×9マスです。先手が先に指し、相手の王を詰ませることを目指します。駒は相手側を向けて配置します。","start"],
+["駒の動き","歩・香・桂・銀・金・角・飛と玉の動きを試しましょう。緑のマスが移動できる場所です。","moves"],
+["成り","敵陣の三段目以内に入る、敵陣内で動く、または敵陣から出るときに成れる駒があります。歩・香・桂は行き先によって成りが必須です。","promote"],
+["持ち駒と打ち","取った駒は持ち駒になり、自分の手番に空いているマスへ打てます。打ち歩詰め、二歩、行き所のない駒などの禁止ルールがあります。","drop"],
+["王手と詰み","王手されたら、王を逃がす、攻撃駒を取る、または合駒で防ぎます。詰みは王手を解消する合法手がない状態です。","check"],
+["二歩と打ち歩詰め","同じ筋に自分の成っていない歩を二枚置くことはできません。また、歩を打って直ちに詰みにすることも禁止です。","special"]
+]},
+en:{subtitle:"Learn shogi by moving pieces on an interactive board.",back:"↶ Back",restart:"Restart",next:"Next lesson →",tip:"Select a piece, then a highlighted square. Click a captured piece in hand to drop it on an empty square.",sente:"Sente",gote:"Gote",promote:"Promote this piece?",yes:"Promote",no:"Do not promote",topics:[
+["The board and setup","Shogi is played on a 9×9 board. Sente (Black) moves first. The goal is to checkmate the opponent's king. Pieces point toward the opponent.","start"],
+["How pieces move","Try the pawn, lance, knight, silver, gold, bishop, rook and king. Green squares show legal movement for this lesson's position.","moves"],
+["Promotion","A promotable piece may promote when it moves into, within, or out of the opponent's promotion zone (the far three ranks). Pawn, lance and knight must promote when they would otherwise have no legal move.","promote"],
+["Captured pieces and drops","Captured pieces change sides and return to their unpromoted form. On your turn, drop a piece from your hand onto an empty square. Pawn-drop mate, nifu and dead-rank drops are forbidden.","drop"],
+["Check and checkmate","When your king is in check, you must escape, capture the checking piece, or block the attack where possible. Checkmate means no legal response remains.","check"],
+["Nifu and pawn-drop mate","You may not have two unpromoted pawns on the same file. You also may not drop a pawn to give immediate checkmate.","special"]
+]},
+pl:{subtitle:"Ucz się shogi, wykonując ruchy na interaktywnej planszy.",back:"↶ Cofnij",restart:"Od początku",next:"Następna lekcja →",tip:"Wybierz figurę, a potem podświetlone pole. Aby wykonać drop, kliknij figurę w ręce, a następnie puste pole.",sente:"Sente (czarne)",gote:"Gote (białe)",promote:"Promować figurę?",yes:"Promuj",no:"Bez promocji",topics:[
+["Plansza i ustawienie","Shogi rozgrywa się na planszy 9×9. Zaczyna sente (czarne). Celem jest danie mata królowi przeciwnika. Figury są skierowane w stronę przeciwnika.","start"],
+["Jak poruszają się figury","Wypróbuj ruchy pionka, lancy, skoczka, srebrnego generała, złotego generała, gońca, wieży i króla. Zielone pola oznaczają dozwolone ruchy w tym przykładzie.","moves"],
+["Promocja","Figurę można promować, gdy wchodzi do strefy promocji przeciwnika, porusza się w niej lub ją opuszcza. Strefa obejmuje trzy ostatnie rzędy. Pion, lanca i skoczek muszą się promować, jeśli inaczej nie miałyby legalnego ruchu.","promote"],
+["Zbite figury i drop","Zbite figury przechodzą do ręki bijącego i wracają do wersji niepromowanej. W swojej turze można wykonać drop na puste pole. Zabronione są m.in. mat przez drop pionka, nifu i drop na pole bez możliwego dalszego ruchu.","drop"],
+["Szach i mat","Po szachu trzeba uciec królem, zbić atakującą figurę albo zasłonić atak, jeśli to możliwe. Mat oznacza brak jakiejkolwiek legalnej obrony.","check"],
+["Nifu i mat przez drop pionka","Nie wolno mieć dwóch niepromowanych pionków na tej samej kolumnie. Nie wolno też zrzucić pionka, który od razu daje mata.","special"]
+]}}
+};
+const labels={K:["玉","王","Król"],R:["飛","R","Wieża"],B:["角","B","Goniec"],G:["金","G","Złoty generał"],S:["銀","S","Srebrny generał"],N:["桂","N","Skoczek"],L:["香","L","Lanca"],P:["歩","P","Pion"],"+R":["龍","+R","Promowana wieża"],"+B":["馬","+B","Promowany goniec"],"+S":["全","+S","Promowany srebrny"],"+N":["圭","+N","Promowany skoczek"],"+L":["杏","+L","Promowana lanca"],"+P":["と","+P","Promowany pion"]};
+const promote={R:"+R",B:"+B",S:"+S,N:"+N",L:"+L",P:"+P},demote={"+R":"R","+B":"B","+S":"S","+N":"N","+L":"L","+P":"P"};
+let lang="ja",lesson=0,board=[],hands={1:[], "-1":[]},turn=1,selected=null,dropType=null,undo=[];
+const $=id=>document.getElementById(id),xy=i=>[i%9,Math.floor(i/9)],idx=(x,y)=>y*9+x;
+function initial(){board=Array(81).fill(null);const row=["L","N","S","G","K","G","S","N","L"];for(let x=0;x<9;x++){board[x]={t:row[x],s:-1};board[18+x]={t:"P",s:-1};board[54+x]={t:"P",s:1};board[72+x]={t:row[x],s:1}}board[10]={t:"R",s:-1};board[16]={t:"B",s:-1};board[64]={t:"B",s:1};board[70]={t:"R",s:1};hands={1:[],"-1":[]};turn=1}
+function setup(id){initial();if(id==="moves"){board=Array(81).fill(null);board[40]={t:"K",s:1};board[4]={t:"K",s:-1};board[31]={t:"P",s:1};board[49]={t:"S",s:1};board[22]={t:"N",s:1};board[13]={t:"L",s:1};board[58]={t:"G",s:1};board[36]={t:"B",s:1};board[44]={t:"R",s:1}}
+if(id==="promote"){board=Array(81).fill(null);board[76]={t:"K",s:1};board[4]={t:"K",s:-1};board[22]={t:"P",s:1};board[13]={t:"N",s:1};board[31]={t:"B",s:1}}
+if(id==="drop"){board=Array(81).fill(null);board[76]={t:"K",s:1};board[4]={t:"K",s:-1};board[40]={t:"P",s:-1};hands[1]=["P","P","S","R"]}
+if(id==="check"){board=Array(81).fill(null);board[76]={t:"K",s:1};board[4]={t:"K",s:-1};board[40]={t:"R",s:-1};board[67]={t:"G",s:1}}
+if(id==="special"){board=Array(81).fill(null);board[76]={t:"K",s:1};board[4]={t:"K",s:-1};board[31]={t:"P",s:1};board[49]={t:"P",s:1};hands[1]=["P"]}}
+function snap(){undo.push({board:board.map(p=>p?{...p}:null),hands:{1:[...hands[1]],"-1":[...hands[-1]]},turn})}
+function forward(s){return s===1?-1:1}
+function zone(s,y){return s===1?y<=2:y>=6}
+function dead(t,s,y){let r=s===1?y:8-y;return (["P","L"].includes(t)&&r===0)||(t==="N"&&r<=1)}
+function attacks(from){const p=board[from], [x,y]=xy(from),f=forward(p.s),t=p.t,base=demote[t]||t;let steps=[],slides=[];if(base==="K"){steps=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]}
+else if(t==="G"||["+S","+N","+L","+P"].includes(t))steps=[[0,f],[1,f],[-1,f],[1,0],[-1,0],[0,-f]];
+else if(t==="S")steps=[[0,f],[1,f],[-1,f],[1,-f],[-1,-f]];
+else if(t==="N")steps=[[1,2*f],[-1,2*f]];
+else if(t==="P")steps=[[0,f]];
+else if(t==="L")slides=[[0,f]];
+else if(t==="R")slides=[[1,0],[-1,0],[0,1],[0,-1]];
+else if(t==="B")slides=[[1,1],[1,-1],[-1,1],[-1,-1]];
+else if(t==="+R"){slides=[[1,0],[-1,0],[0,1],[0,-1]];steps=[[1,1],[1,-1],[-1,1],[-1,-1]]}
+else if(t==="+B"){slides=[[1,1],[1,-1],[-1,1],[-1,-1]];steps=[[1,0],[-1,0],[0,1],[0,-1]]}
+let out=[];for(const [dx,dy] of steps){let a=x+dx,b=y+dy;if(a>=0&&a<9&&b>=0&&b<9)out.push(idx(a,b))}
+for(const [dx,dy] of slides){let a=x+dx,b=y+dy;while(a>=0&&a<9&&b>=0&&b<9){let i=idx(a,b);out.push(i);if(board[i])break;a+=dx;b+=dy}}return out}
+function destinations(from){const p=board[from];return attacks(from).filter(i=>board[i]?.s!==p.s)}
+function dropTargets(t,s){let out=[];for(let i=0;i<81;i++){if(board[i])continue;let [x,y]=xy(i);if(dead(t,s,y))continue;if(t==="P"&&board.some((p,j)=>p&&p.s===s&&p.t==="P"&&xy(j)[0]===x))continue;out.push(i)}return out}
+function render(){const root=$("board");root.innerHTML="";for(let i=0;i<81;i++){let p=board[i],btn=document.createElement("button");btn.className="cell";btn.dataset.i=i;if(selected===i)btn.classList.add("selected");if((selected!==null&&destinations(selected).includes(i))||(dropType&&dropTargets(dropType,turn).includes(i)))btn.classList.add(p?"capture":"target");if(p){let v=labels[p.t][lang==="ja"?0:lang==="en"?1:2];if(p.s===-1)btn.style.transform="rotate(180deg)";let span=document.createElement("span");span.textContent=v;span.className=p.t[0]==="+"?"prom":"";btn.append(span)}if(i%9===0){let c=document.createElement("small");c.textContent=9-Math.floor(i/9);btn.append(c)}btn.onclick=()=>click(i);root.append(btn)}
+renderHand(-1,$("gote"));renderHand(1,$("sente"));$("turnLabel").textContent=turn===1?texts[lang].sente:texts[lang].gote}
+function renderHand(s,el){el.innerHTML="";let counts={};hands[s].forEach(t=>counts[t]=(counts[t]||0)+1);Object.keys(counts).forEach(t=>{let b=document.createElement("button");b.textContent=labels[t][lang==="ja"?0:lang==="en"?1:2]+" "+counts[t];if(dropType===t&&turn===s)b.classList.add("active");b.onclick=()=>{if(turn!==s)return;dropType=dropType===t?null:t;selected=null;render()};el.append(b)})}
+function click(i){if(dropType){if(dropTargets(dropType,turn).includes(i)){snap();hands[turn].splice(hands[turn].indexOf(dropType),1);board[i]={t:dropType,s:turn};finish();return}dropType=null}
+if(selected!==null&&destinations(selected).includes(i)){const p=board[selected],[x,y]=xy(i),[,fy]=xy(selected),can=promote[p.t]&&(zone(p.s,y)||zone(p.s,fy));snap();board[i]=board[selected];board[selected]=null;if(can){const answer=confirm(texts[lang].promote+"\nOK = "+texts[lang].yes+" / Cancel = "+texts[lang].no);if(answer)board[i].t=promote[board[i].t];else if(dead(board[i].t,board[i].s,y))board[i].t=promote[board[i].t]}finish();return}
+selected=board[i]?.s===turn?i:null;render()}
+function finish(){turn=-turn;selected=null;dropType=null;$("status").textContent="";render()}
+function renderAll(){const d=texts[lang],item=d.topics[lesson];$("subtitle").textContent=d.subtitle;$("back").textContent=d.back;$("restart").textContent=d.restart;$("next").textContent=d.next;$("tip").textContent=d.tip;$("topic").textContent=item[0];$("intro").textContent=item[1];$("lessons").innerHTML="";d.topics.forEach((x,i)=>{let b=document.createElement("button");b.className="lesson"+(i===lesson?" active":"");b.textContent=(i+1)+". "+x[0];b.onclick=()=>load(i);$("lessons").append(b)});render()}
+function load(n){lesson=Math.max(0,Math.min(5,n));undo=[];selected=null;dropType=null;setup(texts[lang].topics[lesson][2]);renderAll()}
+$("back").onclick=()=>{if(undo.length){let s=undo.pop();board=s.board;hands=s.hands;turn=s.turn;selected=null;dropType=null;render() }else if(lesson>0)load(lesson-1)};
+$("restart").onclick=()=>load(lesson);$("next").onclick=()=>load((lesson+1)%6);
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;document.querySelectorAll("[data-lang]").forEach(x=>x.classList.toggle("active",x===b));load(lesson)});
+load(0);
+</script></body></html>
