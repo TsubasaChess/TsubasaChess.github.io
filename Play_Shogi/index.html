@@ -58,13 +58,21 @@ h1{font-size:clamp(22px,2.4vw,32px);line-height:1.15}
 .right-header .home-link{position:static;flex:none}
 .cell.last-move{background:#e6c45e!important;box-shadow:inset 0 0 0 3px #a66c20}
 
-/* Small opponent portrait panel and tighter board controls */
-.opponent-panel{padding:1px;gap:8px;margin-bottom:1px}
+/* Compact spacing, inset opponent portrait and visible computer clock */
+.opponent-panel{padding:4px 6px;gap:7px;margin:0 0 2px}
 .opponent-avatar{width:72px;height:88px;border-radius:6px}
-.opponent-kicker,.opponent-clock{display:none}
-.opponent-panel + .captured-hand{margin-top:0}
-.game-actions{margin-top:1px;gap:6px}
-@media(max-height:650px) and (min-width:701px){.opponent-avatar{width:58px;height:68px}.opponent-panel{padding:1px;gap:6px}}
+.opponent-kicker{display:none}
+.opponent-clock{display:block;margin-left:auto;margin-right:3px;padding-right:2px}
+.opponent-clock .clock-label{display:none}
+.opponent-panel + .captured-hand{margin-top:2px}
+.captured-hand{margin:2px 0}
+.game-actions{margin-top:2px;gap:5px}
+.player-clock{margin-left:auto;margin-right:3px;padding:4px 7px}
+.layout>aside{gap:3px}
+.layout>aside .settings-panel,.layout>aside .moves-panel{padding:4px}
+.layout>aside .moves-panel{margin:0}
+@media(max-height:650px) and (min-width:701px){.opponent-avatar{width:58px;height:68px}.opponent-panel{padding:3px 5px;gap:6px}}
+@media(max-width:700px){.layout>aside{gap:3px}.layout>aside .settings-panel,.layout>aside .moves-panel{padding:4px}}
 </style></head>
 <body><main>
 <div class="layout">
