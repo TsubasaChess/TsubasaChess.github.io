@@ -162,13 +162,13 @@ function notation(m,pos){
  international:p.t+'('+from.file+from.rank+')'+(pos.b[m.to]?'x':'-')+dest.file+dest.rank+(promoted?'+':declined?'=':'')};
 }
 function snapshot(){history.push({lastMove:lastMove?{...lastMove}:null,state:{b:state.b.map(p=>p?{...p}:null),h:{1:[...state.h[1]],'-1':[...state.h[-1]]},turn:state.turn,ply:state.ply},moveText:[...moveText],clocks:{...clocks}})}
-function render(){let el=$('board');el.innerHTML='';legal=legalMoves(state);for(let n=0;n<81;n++){let i=flipped?80-n:n,p=state.b[i],btn=document.createElement('button');btn.className='cell';btn.type='button';btn.dataset.i=i;if(lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add('last-move');if(selected===i)btn.classList.add('selected');if(legal.some(m=>m.to===i&&(m.from===selected||m.drop===drop)))btn.classList.add(p?'capture':'target');let span=document.createElement('span');span.className='piece'+(p&&p.t[0]==='+'?' promoted':'');if(p){let img=document.createElement('img');img.src=pieceAsset(p.t,p.s);img.alt=(p.s===1?'Sente ':'Gote ')+(names[demote[p.t]||p.t]||p.t);if((p.s===-1)!==flipped)img.style.transform='rotate(180deg)';span.append(img)}btn.append(span);const [fileX,rankY]=xy(i),fileNo=9-fileX,rankNo=rankY+1;
+function render(){let el=$('board');el.innerHTML='';legal=legalMoves(state);for(let n=0;n<81;n++){let i=flipped?80-n:n,p=state.b[i],btn=document.createElement('button');btn.className='cell';btn.type='button';btn.dataset.i=i;if(lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add('last-move');if(selected===i)btn.classList.add('selected');if(legal.some(m=>m.to===i&&(m.from===selected||m.drop===drop)))btn.classList.add(p?'capture':'target');let span=document.createElement('span');span.className='piece'+(p&&p.t[0]==='+'?' promoted':'');if(p){let img=document.createElement('img');img.src=pieceAsset(p.t,p.s);img.alt=(p.s===1?'Sente ':'Gote ')+(names[demote[p.t]||p.t]||p.t);if((p.s===-1)!==flipped)img.style.transform='rotate(180deg)';span.append(img)}btn.append(span);const [fileX,rankY]=xy(i),fileNo=9-fileX,rankNo=rankY+1,row=Math.floor(n/9),col=n%9;
 if($('style').value==='traditional'||$('style').value==='polish'){
- if(rankY===0){let f=document.createElement('span');f.className='coords file-label';f.textContent=fileNo;btn.append(f)}
- if(fileX===8){let r=document.createElement('span');r.className='coords rank-label';r.textContent=['','一','二','三','四','五','六','七','八','九'][rankNo];btn.append(r)}
+ if(row===0){let f=document.createElement('span');f.className='coords file-label';f.textContent=['','１','２','３','４','５','６','７','８','９'][fileNo];btn.append(f)}
+ if(col===8){let r=document.createElement('span');r.className='coords rank-label';r.textContent=['','一','二','三','四','五','六','七','八','九'][rankNo];btn.append(r)}
 }else{
- if(rankY===0){let f=document.createElement('span');f.className='coords file-label';f.textContent=fileNo;btn.append(f)}
- if(fileX===8){let r=document.createElement('span');r.className='coords rank-label';r.textContent=rankNo;btn.append(r)}
+ if(row===0){let f=document.createElement('span');f.className='coords file-label';f.textContent=fileNo;btn.append(f)}
+ if(col===8){let r=document.createElement('span');r.className='coords rank-label';r.textContent=rankNo;btn.append(r)}
 }
 btn.onclick=()=>boardClick(i);el.append(btn)}
 renderHand(-playerSide,$('goteHand'));renderHand(playerSide,$('senteHand'));if($('status'))$('status').textContent=busy?opponents[opponentIndex][1]+' is thinking…':state.turn===playerSide?'Your turn.':opponents[opponentIndex][1]+' to move.';$('moves').textContent=moveText.length?moveText.map((m,i)=>$('style').value==='traditional'?(i+1)+' '+m.japanese:(i+1)+'. '+m.international).join('\n'):'Game started.';updateClockDisplay()}
