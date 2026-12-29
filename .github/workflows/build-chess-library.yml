@@ -1,0 +1,27 @@
+name: Build chess library
+on:
+  push:
+    paths:
+      - 'chess-library/All_Games.zip'
+      - 'scripts/build_chess_library.py'
+      - '.github/workflows/build-chess-library.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install python-chess
+      - run: python scripts/build_chess_library.py
+      - name: Commit generated library data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess-library/games-index.json chess-library/opening-book.json
+          git diff --cached --quiet || git commit -m "Build personal chess library and opening book"
+          git push
