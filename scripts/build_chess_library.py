@@ -9,7 +9,7 @@ USER_PATTERNS = ("szymanski", "szymanski", "tsubasa", "oozoratsubasa")
 MAX_PLIES = 14
 
 def norm(s):
-    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+    return re.sub(r"[^a-z0-9]", "", "".join(c for c in unicodedata.normalize("NFKD", (s or "").lower()) if not unicodedata.combining(c)))
 
 def is_user(name):
     n = norm(name)
@@ -21,7 +21,7 @@ def classify(headers, source):
     tc = (headers.get("TimeControl") or "").lower()
     event = (headers.get("Event") or "").lower()
     site = (headers.get("Site") or "").lower()
-    if "daily" in tc or "correspond" in tc or "correspond" in event:
+    if "daily" in tc or "correspond" in tc or "correspond" in event or re.match(r"^1/\\d+", tc):
         return "Daily", 5
     m = re.match(r"(\d+)(?:\+(\d+))?", tc)
     if m:
@@ -54,7 +54,7 @@ def main():
                 san_moves = []
                 positions = []
                 for move in game.mainline_moves():
-                    positions.append(board.fen())
+                    positions.append(board.fen(en_passant="fen"))
                     san_moves.append(board.san(move))
                     uci_moves.append(move.uci())
                     board.push(move)
