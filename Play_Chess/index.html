@@ -176,7 +176,7 @@ async function ai(){
    chosen=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)==="e7e6")||null;
   }
   let choices=openingBook?.positions?.[key]||[];
-  for(const entry of choices){
+  if(!chosen)for(const entry of choices){
    const candidate=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci);
    if(candidate){chosen=candidate;break;}
   }
