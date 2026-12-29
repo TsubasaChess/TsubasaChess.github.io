@@ -168,17 +168,17 @@ async function ai(){
  const ms=g.moves();
  if(!ms.length){busy=false;draw();return;}
  let chosen=null;
- if(opponentIndex===2&&moveList.length<14){
-  const key=g.fen().split(" ").slice(0,3).join(" ");
-  // Tsubasa's most common reply to 1.e4 is e6 (1243 archived games).
-  // Apply it directly so a stale/mismatched book key can never fall through to the engine.
-  if(moveList.length===1&&moveList[0]==="e4"&&g.turn==="b"){
-   chosen=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)==="e7e6")||null;
-  }
-  let choices=openingBook?.positions?.[key]||[];
-  if(!chosen)for(const entry of choices){
-   const candidate=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci);
-   if(candidate){chosen=candidate;break;}
+ if(opponentIndex===2&&moveList.length<14&&openingBook){
+  // Match by board placement and side to move; castling/en-passant metadata
+  // can differ between PGN parsers and the live board despite identical positions.
+  const key=g.fen().split(" ").slice(0,2).join(" ");
+  const choices=(openingBook.positions?.[key]||[]).filter(entry=>
+   ms.some(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci));
+  if(choices.length){
+   const total=choices.reduce((sum,e)=>sum+e.count,0);
+   let pick=Math.random()*total;
+   const entry=choices.find(e=>(pick-=e.count)<=0)||choices[0];
+   chosen=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci)||null;
   }
  }
  if(!chosen){
