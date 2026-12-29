@@ -169,7 +169,7 @@ async function ai(){
  if(!ms.length){busy=false;draw();return;}
  let chosen=null;
  if(opponentIndex===2&&moveList.length<14&&openingBook){
-  const key=g.fen().split(" ").slice(0,4).join(" ");
+  const key=g.fen().split(" ").slice(0,3).join(" ");
   const choices=openingBook.positions?.[key]||[];
   for(const entry of choices){
    const candidate=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci);
