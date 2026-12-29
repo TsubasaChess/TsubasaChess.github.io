@@ -21,7 +21,7 @@ def classify(headers, source):
     tc = (headers.get("TimeControl") or "").lower()
     event = (headers.get("Event") or "").lower()
     site = (headers.get("Site") or "").lower()
-    if "daily" in tc or "correspond" in tc or "correspond" in event or re.match(r"^1/\\d+", tc):
+    if "daily" in tc or "correspond" in tc or "daily" in event or "correspond" in event or re.match(r"^1/\\d+", tc):
         return "Daily", 5
     m = re.match(r"(\d+)(?:\+(\d+))?", tc)
     if m:
@@ -42,13 +42,15 @@ def main():
     with zipfile.ZipFile(ZIP_PATH) as z:
         pgn_names = [n for n in z.namelist() if n.lower().endswith(".pgn")]
         for name in pgn_names:
-            source = "ChessBase" if "chessbase" in name.lower() else "Archive"
+            source_default = "ChessBase" if "chessbase" in name.lower() else "Other"
             stream = io.TextIOWrapper(io.BytesIO(z.read(name)), encoding="utf-8-sig", errors="replace")
             while True:
                 game = chess.pgn.read_game(stream)
                 if game is None: break
                 if game.errors: continue
                 headers = dict(game.headers)
+                site = (headers.get("Site") or "").lower()
+                source = "ChessBase" if source_default == "ChessBase" else ("Chess.com" if "chess.com" in site else ("Lichess" if "lichess" in site else ("ICC" if "chessclub" in site or "chessclub.com" in site else source_default)))
                 board = game.board()
                 uci_moves = []
                 san_moves = []
