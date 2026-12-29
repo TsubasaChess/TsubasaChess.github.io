@@ -1,4 +1,4 @@
-import io, json, os, re, zipfile, hashlib
+import io, json, os, re, zipfile, hashlib, unicodedata
 from collections import defaultdict, Counter
 import chess
 import chess.pgn
@@ -21,7 +21,7 @@ def classify(headers, source):
     tc = (headers.get("TimeControl") or "").lower()
     event = (headers.get("Event") or "").lower()
     site = (headers.get("Site") or "").lower()
-    if "daily" in tc or "correspond" in tc or "daily" in event or "correspond" in event or re.match(r"^1/\\d+", tc):
+    if "daily" in tc or "correspond" in tc or "daily" in event or "correspond" in event or re.match(r"^1/\d+", tc):
         return "Daily", 5
     m = re.match(r"(\d+)(?:\+(\d+))?", tc)
     if m:
