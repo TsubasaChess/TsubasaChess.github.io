@@ -170,9 +170,12 @@ async function ai(){
  let chosen=null;
  if(opponentIndex===2&&moveList.length<14){
   const key=g.fen().split(" ").slice(0,3).join(" ");
+  // Tsubasa's most common reply to 1.e4 is e6 (1243 archived games).
+  // Apply it directly so a stale/mismatched book key can never fall through to the engine.
+  if(moveList.length===1&&moveList[0]==="e4"&&g.turn==="b"){
+   chosen=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)==="e7e6")||null;
+  }
   let choices=openingBook?.positions?.[key]||[];
-  // Safety fallback: after 1.e4, the archive overwhelmingly records 1...e6.
-  if(!choices.length&&key==="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq")choices=[{uci:"e7e6"}];
   for(const entry of choices){
    const candidate=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci);
    if(candidate){chosen=candidate;break;}
