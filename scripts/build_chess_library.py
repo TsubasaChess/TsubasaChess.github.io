@@ -74,7 +74,7 @@ def main():
                     user_games += 1
                     for ply, uci in enumerate(uci_moves[:MAX_PLIES]):
                         if positions[ply].split()[1] != user_color: continue
-                        fen_key = " ".join(positions[ply].split()[:4])
+                        fen_key = " ".join(positions[ply].split()[:3])
                         book[fen_key][uci] += 1
     book_out = {fen: [{"uci": u, "count": n} for u,n in sorted(cnt.items(), key=lambda x:(-x[1],x[0]))]
                 for fen,cnt in book.items()}
