@@ -62,7 +62,7 @@ h1{font-size:clamp(22px,2.4vw,32px);line-height:1.15}
  <section class="panel moves-panel"><h2>Moves</h2><div class="moves" id="moves">Game started.</div></section>
  
 </aside>
-</div></main><link rel="stylesheet" href="../Chess/chess-ui.css"><script src="../Chess/chess-core.js"></script><script src="../Chess/chess-ui.js"></script><script>
+</div></main><link rel="stylesheet" href="../Chess/chess-ui.css"><script src="../Chess/evaluation-dictionary.js"></script><script src="../Chess/chess-core.js"></script><script src="../Chess/chess-ui.js"></script><script>
 (()=>{const opponents=[["frieren","Frieren","♀","🧝🏻‍♀️","#b9d8f4"],["bakugo","Bakugo Katsuki","♂","💥","#e5a04d"],["tsubasa","Tsubasa","♂","⚽","#a8d7b1"],["fern","Fern","♀","🪄","#cbb8e8"],["capybara","Captain Capybara","♂","🧢","#f2d47b"],["redpanda","Red Panda","♀","🦊","#f2b1ad"],["panda","Giant Panda","♀","🐼","#b9dfd0"],["gorilla","Gorilla","♂","🦍","#f3b18a"]];
 function updateOpponent(){const o=opponents[opponentIndex];const a=$('opponentAvatar'),n=$('opponentName'),sub=$('opponentSub');if(a){a.setAttribute('role','img');a.setAttribute('aria-label',o[1]);if(opponentIndex===1){a.innerHTML='<img class="opponent-portrait" alt="Bakugo Katsuki" src="../assets/bakugo-avatar.jpg">';a.style.backgroundImage='none';}else{const spriteIndex=opponentIndex>1?opponentIndex-1:opponentIndex;const col=spriteIndex%4,row=Math.floor(spriteIndex/4);a.textContent='';a.style.backgroundImage="url('../assets/opponents.webp')";a.style.backgroundSize='400% 200%';a.style.backgroundPosition=(col*100/3)+'% '+(row*100)+'%';}}if(n)n.textContent=o[1];if(sub)sub.textContent=opponentIndex===2?"Your opening style · first 7 moves":['Expert','Expert','Expert','Advanced','Intermediate','Intermediate','Beginner','Beginner'][opponentIndex];updateClockDisplay();}
 const $=id=>document.getElementById(id),C=ChessCore.Chess;let openingBook=null;const openingBookReady=fetch("../chess-library/opening-book.json?v=20261229-3",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>(openingBook=data)).catch(()=>null);let g=new C(),hist=[],selected=null,lastMove=null,flipped=false,busy=false,clocks={w:910000,b:910000},clockLast=Date.now(),clockStopped=false,moveList=[],moveStartNumber=1,moveStartTurn="w",playerSide="w",opponentIndex=0;function piecePath(p){return "../Chess/pieces/cburnett/"+p.s+p.c.toUpperCase()+".svg";}function say(s,queue=false){if(!$("sound").checked||!("speechSynthesis"in window))return;let u=new SpeechSynthesisUtterance(s);u.lang=$("lang").value==="pl"?"pl-PL":"en-US";let vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase()));let female=/female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i,male=/male|man|david|mark|guy|james|daniel|george|thomas|matthew/i;u.voice=vs.find(v=>(opponents[opponentIndex][2]==="♀"?female:male).test(v.name))||vs[0];if(opponentIndex===3){u.pitch=1.2;u.rate=1.08;}else if(opponentIndex===0){u.pitch=.88;u.rate=.92;}if(!queue)speechSynthesis.cancel();speechSynthesis.speak(u);}
@@ -116,32 +116,34 @@ function showPromotion(opts){
  for(const type of ["q","r","b","n"]){const m=opts.find(x=>x.promotion===type);if(!m)continue;const b=document.createElement("button");b.className="promotion-choice";const img=document.createElement("img");img.src="../Chess/pieces/cburnett/w"+type.toUpperCase()+".svg";img.alt=type;b.append(img);const label=document.createElement("span");label.textContent=({q:"Queen",r:"Rook",b:"Bishop",n:"Knight"})[type];b.append(label);b.onclick=()=>{shade.remove();playHumanMove(m)};row.append(b);}
  dialog.append(row);shade.append(dialog);document.body.append(shade);
 }
-const MATE_SCORE=100000;
+const EVAL=ChessEvaluationDictionary, MATE_SCORE=EVAL.terminal.mateScore;
 function evaluatePosition(pos){
+ const cfg=EVAL.position;
  let white=0,bishopPair={w:0,b:0};
  for(let i=0;i<64;i++){
   const p=pos.b[i];if(!p)continue;
   const f=i%8,r=i>>3,sign=p.s==="w"?1:-1;
   const center=7-(Math.abs(3.5-f)+Math.abs(3.5-r));
   let bonus=0;
-  if(p.c==="p")bonus=(p.s==="w"?r:7-r)*8+center*3;
-  else if(p.c==="n")bonus=center*12;
-  else if(p.c==="b"){bonus=center*7;bishopPair[p.s]++;}
-  else if(p.c==="r"){let open=true;for(let y=0;y<8;y++){const q=pos.b[y*8+f];if(q&&q.c==="p"){open=false;break;}}if(open)bonus+=14;}
-  else if(p.c==="q")bonus=center*2;
-  else if(p.c==="k"){const endgame=pos.b.filter(q=>q&&q.c!=="k"&&q.c!=="p").length<=4;bonus=endgame?center*9:-center*5;}
+  if(p.c==="p")bonus=(p.s==="w"?r:7-r)*cfg.pawnAdvance+center*cfg.pawnCenter;
+  else if(p.c==="n")bonus=center*cfg.knightCenter;
+  else if(p.c==="b"){bonus=center*cfg.bishopCenter;bishopPair[p.s]++;}
+  else if(p.c==="r"){let open=true;for(let y=0;y<8;y++){const q=pos.b[y*8+f];if(q&&q.c==="p"){open=false;break;}}if(open)bonus+=cfg.rookOpenFile;}
+  else if(p.c==="q")bonus=center*cfg.queenCenter;
+  else if(p.c==="k"){const endgame=pos.b.filter(q=>q&&q.c!=="k"&&q.c!=="p").length<=cfg.endgamePieceCountMax;bonus=endgame?center*cfg.kingEndgameCenter:center*cfg.kingMiddlegameCenter;}
   white+=sign*(ChessCore.vals[p.c]+bonus);
  }
- if(bishopPair.w>=2)white+=28;if(bishopPair.b>=2)white-=28;
- if(pos.check(pos.turn))white+=pos.turn==="w"?-35:35;
+ if(bishopPair.w>=2)white+=cfg.bishopPair;if(bishopPair.b>=2)white-=cfg.bishopPair;
+ if(pos.check(pos.turn))white+=pos.turn==="w"?-cfg.checkPenalty:cfg.checkPenalty;
  return pos.turn==="w"?white:-white;
 }
 function moveOrder(pos,m){
+ const cfg=EVAL.moveOrdering;
  const mover=pos.b[m.from],target=m.ep?{c:"p"}:pos.b[m.to];
- let v=0;if(target)v+=10*ChessCore.vals[target.c]-ChessCore.vals[mover.c];
- if(m.promotion)v+=ChessCore.vals[m.promotion]+500;
- if(m.castle)v+=35;
- const f=m.to%8,r=m.to>>3;v+=(7-(Math.abs(3.5-f)+Math.abs(3.5-r)))*2;
+ let v=0;if(target)v+=cfg.capturedPieceMultiplier*ChessCore.vals[target.c]-ChessCore.vals[mover.c];
+ if(m.promotion)v+=ChessCore.vals[m.promotion]+cfg.promotionBonus;
+ if(m.castle)v+=cfg.castlingBonus;
+ const f=m.to%8,r=m.to>>3;v+=(7-(Math.abs(3.5-f)+Math.abs(3.5-r)))*cfg.destinationCenterMultiplier;
  return v;
 }
 let searchNodes=0;
@@ -169,8 +171,8 @@ async function ai(){
  if(!ms.length){busy=false;draw();return;}
  let chosen=null;
  if(moveList.length<14&&openingBook){
-  // Match by board placement and side to move; castling/en-passant metadata
-  // can differ between PGN parsers and the live board despite identical positions.
+  // Dopasuj układ figur i stronę na ruchu; dane o roszadzie i biciu w przelocie
+  // mogą różnić się między parserami PGN a aktualną pozycją mimo tego samego układu.
   const key=g.fen().split(" ").slice(0,2).join(" ");
   const choices=(openingBook.positions?.[key]||[]).filter(entry=>
    ms.some(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci));
