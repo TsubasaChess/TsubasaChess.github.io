@@ -55,7 +55,10 @@
             o[1]);
             if (opponentIndex===1)
             {
-                a.innerHTML='<img class="opponent-portrait" alt="Bakugo Katsuki" src="../assets/bakugo-avatar.jpg">';
+                a.innerHTML =
+                    '<img class="opponent-portrait" '
+                    + 'alt="Bakugo Katsuki" '
+                    + 'src="../assets/bakugo-avatar.jpg">';
                 a.style.backgroundImage='none';
             }
             else
@@ -141,7 +144,10 @@
         if (!$("sound").checked||!("speechSynthesis"in window))return;
         let u=new SpeechSynthesisUtterance(s);
         u.lang=$("lang").value==="pl"?"pl-PL":"en-US";
-        let vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase()));
+        let vs = speechSynthesis.getVoices().filter(voice =>
+        {
+            return voice.lang.toLowerCase().startsWith(u.lang.toLowerCase());
+        });
         let female =
             /female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i;
         let male =
