@@ -2,6 +2,10 @@ name: Build chess library
 on:
   push:
     paths:
+      - 'Play_Chess/**'
+      - 'Chess/chess-engine.js'
+      - 'Chess/chess-core.js'
+      - 'Chess/evaluation-dictionary.js'
       - 'chess-library/All_Games.zip'
       - 'scripts/build_chess_library.py'
       - '.github/workflows/build-chess-library.yml'
@@ -13,6 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Sprawdź składnię JavaScript
+        run: |
+          node --check Play_Chess/js/play-chess.js
+          node --check Chess/chess-engine.js
+          node --check Chess/chess-core.js
+          node --check Chess/evaluation-dictionary.js
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
