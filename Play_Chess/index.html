@@ -163,12 +163,12 @@ async function search(pos,depth,alpha,beta,ply){
 }
 async function ai(){
  if(clockStopped)return;
- if(opponentIndex===2&&!openingBook)await openingBookReady;
+ if(!openingBook)await openingBookReady;
  const thinkStarted=Date.now();
  const ms=g.moves();
  if(!ms.length){busy=false;draw();return;}
  let chosen=null;
- if(opponentIndex===2&&moveList.length<14&&openingBook){
+ if(moveList.length<14&&openingBook){
   // Match by board placement and side to move; castling/en-passant metadata
   // can differ between PGN parsers and the live board despite identical positions.
   const key=g.fen().split(" ").slice(0,2).join(" ");
