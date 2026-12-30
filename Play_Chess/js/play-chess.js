@@ -1,864 +1,418 @@
 (()=>
 {
-    const opponents=[["frieren",
-    "Frieren",
-    "♀",
-    "🧝🏻‍♀️",
-    "#b9d8f4"],
-    ["bakugo",
-    "Bakugo Katsuki",
-    "♂",
-    "💥",
-    "#e5a04d"],
-    ["tsubasa",
-    "Tsubasa",
-    "♂",
-    "⚽",
-    "#a8d7b1"],
-    ["fern",
-    "Fern",
-    "♀",
-    "🪄",
-    "#cbb8e8"],
-    ["capybara",
-    "Captain Capybara",
-    "♂",
-    "🧢",
-    "#f2d47b"],
-    ["redpanda",
-    "Red Panda",
-    "♀",
-    "🦊",
-    "#f2b1ad"],
-    ["panda",
-    "Giant Panda",
-    "♀",
-    "🐼",
-    "#b9dfd0"],
-    ["gorilla",
-    "Gorilla",
-    "♂",
-    "🦍",
-    "#f3b18a"]];
-    
+    const opponents=[["frieren", "Frieren", "♀", "🧝🏻‍♀️", "#b9d8f4"], ["bakugo", "Bakugo Katsuki", "♂", "💥", "#e5a04d"], ["tsubasa", "Tsubasa", "♂", "⚽", "#a8d7b1"], ["fern", "Fern", "♀", "🪄", "#cbb8e8"], ["capybara", "Captain Capybara", "♂", "🧢", "#f2d47b"], ["redpanda", "Red Panda", "♀", "🦊", "#f2b1ad"], ["panda", "Giant Panda", "♀", "🐼", "#b9dfd0"], ["gorilla", "Gorilla", "♂", "🦍", "#f3b18a"]]; 
     function updateOpponent()
     {
-        const o=opponents[opponentIndex];
-        const a=$('opponentAvatar'),
-        n=$('opponentName'),
-        sub=$('opponentSub');
-        if(a)
+        const o=opponents[opponentIndex]; const a=$('opponentAvatar'), n=$('opponentName'), sub=$('opponentSub'); if (a)
         {
-            a.setAttribute('role',
-            'img');
-            a.setAttribute('aria-label',
-            o[1]);
-            if(opponentIndex===1)
+            a.setAttribute('role', 'img'); a.setAttribute('aria-label', o[1]); if (opponentIndex===1)
             {
-                a.innerHTML='<img class="opponent-portrait" alt="Bakugo Katsuki" src="../assets/bakugo-avatar.jpg">';
-                a.style.backgroundImage='none';
+                a.innerHTML='<img class="opponent-portrait" alt="Bakugo Katsuki" src="../assets/bakugo-avatar.jpg">'; a.style.backgroundImage='none';
             }
             else
             {
-                const spriteIndex=opponentIndex>1?opponentIndex-1:opponentIndex;
-                const col=spriteIndex%4,
-                row=Math.floor(spriteIndex/4);
-                a.textContent='';
-                a.style.backgroundImage="url('../assets/opponents.webp')";
-                a.style.backgroundSize='400% 200%';
-                a.style.backgroundPosition=(col*100/3)+'% '+(row*100)+'%';
+                const spriteIndex=opponentIndex>1?opponentIndex-1:opponentIndex; const col=spriteIndex%4, row=Math.floor(spriteIndex/4); a.textContent=''; a.style.backgroundImage="url('../assets/opponents.webp')"; a.style.backgroundSize='400% 200%'; a.style.backgroundPosition=(col*100/3)+'% '+(row*100)+'%';
             }
         }
-        if(n)n.textContent=o[1];
-        if(sub)sub.textContent=opponentIndex===2?"Your opening style · first 7 moves":['Expert',
-        'Expert',
-        'Expert',
-        'Advanced',
-        'Intermediate',
-        'Intermediate',
-        'Beginner',
-        'Beginner'][opponentIndex];
-        updateClockDisplay();
+        if (n)n.textContent=o[1]; if (sub)sub.textContent=opponentIndex===2?"Your opening style · first 7 moves":['Expert', 'Expert', 'Expert', 'Advanced', 'Intermediate', 'Intermediate', 'Beginner', 'Beginner'][opponentIndex]; updateClockDisplay();
     }
     
-    const $=id=>document.getElementById(id),
-    C=ChessCore.Chess;
-    let openingBooks =
+    const $=id=>document.getElementById(id), C=ChessCore.Chess; let openingBooks =
     {
-         w: null,
-         b: null
+        w: null, b: null
     }
-;
-    
+; 
     const openingBookReady = Promise.all([
-        fetch("../chess-library/opening-book-white.json",
+    fetch("../chess-library/opening-book-white.json",
     {
-         cache: "no-store"
+        cache: "no-store"
     }
-    ).then(response => response.ok ? response.json() : null),
-    
-        fetch("../chess-library/opening-book-black.json",
+    ).then(response => response.ok ? response.json() : null), 
+    fetch("../chess-library/opening-book-black.json",
     {
-         cache: "no-store"
+        cache: "no-store"
     }
     ).then(response => response.ok ? response.json() : null)
-    ]).then(([whiteBook,
-     blackBook]) =>
+    ]).then(([whiteBook, blackBook]) =>
     {
         
-            openingBooks.w = whiteBook;
-        
-            openingBooks.b = blackBook;
-        
+        openingBooks.w = whiteBook; 
+        openingBooks.b = blackBook; 
     }
-    ).catch(() => null);
-    let g=new C(),
-    hist=[],
-    selected=null,
-    lastMove=null,
-    flipped=false,
-    busy=false,
-    clocks=
+    ).catch (() => null); let g=new C(), hist=[], selected=null, lastMove=null, flipped=false, busy=false, clocks=
     {
-        w:910000,
-        b:910000
+        w:910000, b:910000
     }
-,
-    clockLast=Date.now(),
-    clockStopped=false,
-    moveList=[],
-    moveStartNumber=1,
-    moveStartTurn="w",
-    playerSide="w",
-    opponentIndex=0;
-    function piecePath(p)
+, clockLast=Date.now(), clockStopped=false, moveList=[], moveStartNumber=1, moveStartTurn="w", playerSide="w", opponentIndex=0; function piecePath(p)
     {
         return "../Chess/pieces/cburnett/"+p.s+p.c.toUpperCase()+".svg";
     }
-    function say(s,
-    queue=false)
+    function say(s, queue=false)
     {
-        if(!$("sound").checked||!("speechSynthesis"in window))return;
-        let u=new SpeechSynthesisUtterance(s);
-        u.lang=$("lang").value==="pl"?"pl-PL":"en-US";
-        let vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase()));
-        let female=/female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i,
-        male=/male|man|david|mark|guy|james|daniel|george|thomas|matthew/i;
-        u.voice=vs.find(v=>(opponents[opponentIndex][2]==="♀"?female:male).test(v.name))||vs[0];
-        if(opponentIndex===3)
+        if (!$("sound").checked||!("speechSynthesis"in window))return; let u=new SpeechSynthesisUtterance(s); u.lang=$("lang").value==="pl"?"pl-PL":"en-US"; let vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase())); let female=/female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i, male=/male|man|david|mark|guy|james|daniel|george|thomas|matthew/i; u.voice=vs.find(v=>(opponents[opponentIndex][2]==="♀"?female:male).test(v.name))||vs[0]; if (opponentIndex===3)
         {
-            u.pitch=1.2;
-            u.rate=1.08;
+            u.pitch=1.2; u.rate=1.08;
         }
-        else if(opponentIndex===0)
+        else if (opponentIndex===0)
         {
-            u.pitch=.88;
-            u.rate=.92;
+            u.pitch=.88; u.rate=.92;
         }
-        if(!queue)speechSynthesis.cancel();
-        speechSynthesis.speak(u);
+        if (!queue)speechSynthesis.cancel(); speechSynthesis.speak(u);
     }
     
     const characterLines=
     {
         frieren:
         {
-            pl:["Dobrze. Zobaczmy, jak ta partia się potoczy.",
-            "Szachy są ciekawe. Czasem jeden ruch zmienia wszystko.",
-            "Nie musimy się spieszyć. Mamy dużo czasu.",
-            "Ten ruch wygląda obiecująco. Chyba.",
-            "Ciekawe. Nie spodziewałam się tego.",
-            "Himmel pewnie uznałby ten ruch za efektowny."],
-            en:["All right. Let's see how this game develops.",
-            "Chess is interesting. One move can change everything.",
-            "There is no need to hurry. We have time.",
-            "That move looks promising. Probably.",
-            "Interesting. I didn't expect that.",
-            "Himmel would probably call that move impressive."]
+            pl:["Dobrze. Zobaczmy, jak ta partia się potoczy.", "Szachy są ciekawe. Czasem jeden ruch zmienia wszystko.", "Nie musimy się spieszyć. Mamy dużo czasu.", "Ten ruch wygląda obiecująco. Chyba.", "Ciekawe. Nie spodziewałam się tego.", "Himmel pewnie uznałby ten ruch za efektowny."], en:["All right. Let's see how this game develops.", "Chess is interesting. One move can change everything.", "There is no need to hurry. We have time.", "That move looks promising. Probably.", "Interesting. I didn't expect that.", "Himmel would probably call that move impressive."]
         }
-,
-        fern:
+, fern:
         {
-            pl:["Powodzenia! Proszę tylko nie lekceważyć moich ruchów.",
-            "O, to było naprawdę dobre! Ale jeszcze nie koniec.",
-            "Proszę uważać na przekątną. To może być ważne.",
-            "Skupmy się. Każdy ruch ma znaczenie!",
-            "Czy na pewno chce pan zostawić tę figurę bez obrony?",
-            "Świetnie! Lubię partie, w których trzeba pomyśleć."],
-            en:["Good luck! Just please don't underestimate my moves.",
-            "Oh, that was really good! But we're not finished yet.",
-            "Please watch the diagonal. It may become important.",
-            "Let's focus. Every move matters!",
-            "Are you sure you want to leave that piece undefended?",
-            "Wonderful! I like games that make me think."]
+            pl:["Powodzenia! Proszę tylko nie lekceważyć moich ruchów.", "O, to było naprawdę dobre! Ale jeszcze nie koniec.", "Proszę uważać na przekątną. To może być ważne.", "Skupmy się. Każdy ruch ma znaczenie!", "Czy na pewno chce pan zostawić tę figurę bez obrony?", "Świetnie! Lubię partie, w których trzeba pomyśleć."], en:["Good luck! Just please don't underestimate my moves.", "Oh, that was really good! But we're not finished yet.", "Please watch the diagonal. It may become important.", "Let's focus. Every move matters!", "Are you sure you want to leave that piece undefended?", "Wonderful! I like games that make me think."]
         }
     }
-;
-    
-    let computerMoveCount=0,
-    dragState=null,
-    suppressClickUntil=0;
-    
+; 
+    let computerMoveCount=0, dragState=null, suppressClickUntil=0; 
     function speakCharacterLine()
     {
-        if(opponentIndex!==0&&opponentIndex!==3)return;
-        const lang=$("lang").value==="pl"?"pl":"en",
-        pool=characterLines[opponentIndex===0?"frieren":"fern"][lang];
-        say(pool[Math.floor(Math.random()*pool.length)],
-        true);
+        if (opponentIndex!==0&&opponentIndex!==3)return; const lang=$("lang").value==="pl"?"pl":"en", pool=characterLines[opponentIndex===0?"frieren":"fern"][lang]; say(pool[Math.floor(Math.random()*pool.length)], true);
     }
     
-    function chessMoveSpeech(m,
-    position)
+    function chessMoveSpeech(m, position)
     {
-        const pl=$("lang").value==="pl",
-        names=pl?
+        const pl=$("lang").value==="pl", names=pl?
         {
-            k:"Król",
-            q:"Hetman",
-            r:"Wieża",
-            b:"Goniec",
-            n:"Skoczek",
-            p:"Pion"
+            k:"Król", q:"Hetman", r:"Wieża", b:"Goniec", n:"Skoczek", p:"Pion"
         }
         :
         {
-            k:"King",
-            q:"Queen",
-            r:"Rook",
-            b:"Bishop",
-            n:"Knight",
-            p:"Pawn"
+            k:"King", q:"Queen", r:"Rook", b:"Bishop", n:"Knight", p:"Pawn"
         }
-;
-        if(m.castle)return pl?(m.castle.toLowerCase().includes("q")?"Długa roszada":"Krótka roszada"):(m.castle.toLowerCase().includes("q")?"Long castling":"Short castling");
-        const piece=m.promotion||position.b[m.from]?.c,
-        sq=String.fromCharCode(97+(m.to%8))+" "+(
+; if (m.castle)return pl?(m.castle.toLowerCase().includes("q")?"Długa roszada":"Krótka roszada"):(m.castle.toLowerCase().includes("q")?"Long castling":"Short castling"); const piece=m.promotion||position.b[m.from]?.c, sq=String.fromCharCode(97+(m.to%8))+" "+(
         {
-            1:pl?"jeden":"one",
-            2:pl?"dwa":"two",
-            3:pl?"trzy":"three",
-            4:pl?"cztery":"four",
-            5:pl?"pięć":"five",
-            6:pl?"sześć":"six",
-            7:pl?"siedem":"seven",
-            8:pl?"osiem":"eight"
+            1:pl?"jeden":"one", 2:pl?"dwa":"two", 3:pl?"trzy":"three", 4:pl?"cztery":"four", 5:pl?"pięć":"five", 6:pl?"sześć":"six", 7:pl?"siedem":"seven", 8:pl?"osiem":"eight"
         }
-        )[Math.floor(m.to/8)+1];
-        return names[piece]+", "+sq;
+        )[Math.floor(m.to/8)+1]; return names[piece]+", "+sq;
     }
     function draw()
     {
-        let b=$("board");
-        b.innerHTML="";
-        let moves=g.moves();
-        for(let n=0;
-        n<64;
-        n++)
+        let b=$("board"); b.innerHTML=""; let moves=g.moves(); for (let n=0; n<64; n++)
         {
-            let row=n>>3,
-            col=n%8,
-            i=flipped?row*8+(7-col):(7-row)*8+col,
-            p=g.b[i],
-            btn=document.createElement("button");
-            btn.className="sq "+(((i%8+(i>>3))%2)?"light":"dark");
-            if(lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add("last-move");
-            if(selected===i)btn.classList.add("sel");
-            if(selected!==null&&moves.some(m=>m.from===selected&&m.to===i))btn.classList.add(p?"capture":"target");
-            if(p)
+            let row=n>>3, col=n%8, i=flipped?row*8+(7-col):(7-row)*8+col, p=g.b[i], btn=document.createElement("button"); btn.className="sq "+(((i%8+(i>>3))%2)?"light":"dark"); if (lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add("last-move"); if (selected===i)btn.classList.add("sel"); if (selected!==null&&moves.some(m=>m.from===selected&&m.to===i))btn.classList.add(p?"capture":"target"); if (p)
             {
-                let img=document.createElement("img");
-                img.src=piecePath(p);
-                img.alt=(p.s==="w"?"White ":"Black ")+p.c;
-                img.draggable=false;
-                btn.append(img);
+                let img=document.createElement("img"); img.src=piecePath(p); img.alt=(p.s==="w"?"White ":"Black ")+p.c; img.draggable=false; btn.append(img);
             }
-            btn.dataset.square=String(i);
-            btn.onclick=()=>
+            btn.dataset.square=String(i); btn.onclick=()=>
             {
-                if(Date.now()<suppressClickUntil)return;
-                click(i);
+                if (Date.now()<suppressClickUntil)return; click(i);
             }
-;
-            b.append(btn);
+; b.append(btn);
         }
-        let over=!moves.length;
-        if(over)clockStopped=true;
-        $("status").textContent=over?(g.check()?"Checkmate.":"Draw — no legal moves."):(busy?opponents[opponentIndex][1]+" is thinking…":g.turn===playerSide?"Your move":opponents[opponentIndex][1]+" to move…");
-        const moveRows=[];
-        for(let i=0;
-        i<moveList.length;
-        i++)
+        let over=!moves.length; if (over)clockStopped=true; $("status").textContent=over?(g.check()?"Checkmate.":"Draw — no legal moves."):(busy?opponents[opponentIndex][1]+" is thinking…":g.turn===playerSide?"Your move":opponents[opponentIndex][1]+" to move…"); const moveRows=[]; for (let i=0; i<moveList.length; i++)
         {
-            const offset=i+(moveStartTurn==="b"?1:0),
-            number=moveStartNumber+Math.floor(offset/2);
-            if(offset%2===1&&moveRows.length&&moveRows[moveRows.length-1].startsWith(number+". "))moveRows[moveRows.length-1]+="   "+moveList[i];
-            else moveRows.push((offset%2===0?number+". ":number+"... ")+moveList[i]);
+            const offset=i+(moveStartTurn==="b"?1:0), number=moveStartNumber+Math.floor(offset/2); if (offset%2===1&&moveRows.length&&moveRows[moveRows.length-1].startsWith(number+". "))moveRows[moveRows.length-1]+="   "+moveList[i]; else moveRows.push((offset%2===0?number+". ":number+"... ")+moveList[i]);
         }
-        $("moves").textContent=moveRows.join("\n")||"Game started.";
-        updateClockDisplay();
+        $("moves").textContent=moveRows.join("\n")||"Game started."; updateClockDisplay();
     }
     function click(i)
     {
-        if(busy||g.turn!==playerSide)return;
-        let p=g.b[i];
-        if(selected!==null)
+        if (busy||g.turn!==playerSide)return; let p=g.b[i]; if (selected!==null)
         {
-            let opts=g.moves().filter(m=>m.from===selected&&m.to===i);
-            if(opts.length)
+            let opts=g.moves().filter(m=>m.from===selected&&m.to===i); if (opts.length)
             {
-                if(opts.length>1)
+                if (opts.length>1)
                 {
-                    showPromotion(opts);
-                    return;
+                    showPromotion(opts); return;
                 }
-                playHumanMove(opts[0]);
-                return;
+                playHumanMove(opts[0]); return;
             }
         }
-        selected=p?.s===playerSide?i:null;
-        draw();
+        selected=p?.s===playerSide?i:null; draw();
     }
     function playHumanMove(m)
     {
-        const mover=g.turn,
-        san=g.san(m);
-        hist.push(
+        const mover=g.turn, san=g.san(m); hist.push(
         {
-            fen:g.fen(),
-            moves:[...moveList],
-            clocks:
+            fen:g.fen(), moves:[...moveList], clocks:
             {
                 ...clocks
             }
-,
-            lastMove:lastMove?
+, lastMove:lastMove?
             {
                 ...lastMove
             }
             :null
         }
-        );
-        if(!completeClockMove(mover))return;
-        lastMove=
+        ); if (!completeClockMove(mover))return; lastMove=
         {
-            from:m.from,
-            to:m.to
+            from:m.from, to:m.to
         }
-;
-        g.make(m);
-        moveList.push(san);
-        selected=null;
-        draw();
-        if(g.turn!==playerSide&&g.moves().length)
+; g.make(m); moveList.push(san); selected=null; draw(); if (g.turn!==playerSide&&g.moves().length)
         {
-            busy=true;
-            setTimeout(ai,
-            350);
+            busy=true; setTimeout(ai, 350);
         }
     }
     
-    function finishDrag(e,
-    cancelled=false)
+    function finishDrag(e, cancelled=false)
     {
         
-         if(!dragState||e.pointerId!==dragState.pointerId)return;
-        
-         const d=dragState;
-        dragState=null;
-        
-         if(d.ghost)d.ghost.remove();
-        
-         if(d.source)d.source.classList.remove("drag-source");
-        
-         if(!d.dragging)return;
-        
-         if(cancelled)
+        if (!dragState||e.pointerId!==dragState.pointerId)return; 
+        const d=dragState; dragState=null; 
+        if (d.ghost)d.ghost.remove(); 
+        if (d.source)d.source.classList.remove("drag-source"); 
+        if (!d.dragging)return; 
+        if (cancelled)
         {
-            selected=null;
-            draw();
-            return;
+            selected=null; draw(); return;
         }
         
-         suppressClickUntil=Date.now()+350;
-        
-         const target=document.elementFromPoint(e.clientX,
-        e.clientY)?.closest(".sq");
-        
-         const to=target?Number(target.dataset.square):NaN;
-        
-         const opts=Number.isInteger(to)?g.moves().filter(m=>m.from===d.from&&m.to===to):[];
-        
-         if(opts.length>1)showPromotion(opts);
-        
-         else if(opts.length===1)playHumanMove(opts[0]);
-        
-         else
+        suppressClickUntil=Date.now()+350; 
+        const target=document.elementFromPoint(e.clientX, e.clientY)?.closest(".sq"); 
+        const to=target?Number(target.dataset.square):NaN; 
+        const opts=Number.isInteger(to)?g.moves().filter(m=>m.from===d.from&&m.to===to):[]; 
+        if (opts.length>1)showPromotion(opts); 
+        else if (opts.length===1)playHumanMove(opts[0]); 
+        else
         {
-            selected=null;
-            draw();
+            selected=null; draw();
         }
         
     }
     
-    $("board").addEventListener("pointerdown",
-    e=>
+    $("board").addEventListener("pointerdown", e=>
     {
         
-         if(e.button!==0||busy||g.turn!==playerSide)return;
-        
-         const sq=e.target.closest(".sq");
-        if(!sq)return;
-        
-         const from=Number(sq.dataset.square),
-        p=g.b[from];
-        
-         if(!p||p.s!==playerSide)return;
-        
-         const img=sq.querySelector("img");
-        if(!img)return;
-        
-         dragState=
+        if (e.button!==0||busy||g.turn!==playerSide)return; 
+        const sq=e.target.closest(".sq"); if (!sq)return; 
+        const from=Number(sq.dataset.square), p=g.b[from]; 
+        if (!p||p.s!==playerSide)return; 
+        const img=sq.querySelector("img"); if (!img)return; 
+        dragState=
         {
-            pointerId:e.pointerId,
-            from,
-            startX:e.clientX,
-            startY:e.clientY,
-            dragging:false,
-            source:sq,
-            image:img,
-            ghost:null,
-            width:img.getBoundingClientRect().width,
-            height:img.getBoundingClientRect().height
+            pointerId:e.pointerId, from, startX:e.clientX, startY:e.clientY, dragging:false, source:sq, image:img, ghost:null, width:img.getBoundingClientRect().width, height:img.getBoundingClientRect().height
         }
-;
-        
+; 
     }
-    );
-    
-    document.addEventListener("pointermove",
-    e=>
+    ); 
+    document.addEventListener("pointermove", e=>
     {
         
-         if(!dragState||e.pointerId!==dragState.pointerId)return;
-        
-         const d=dragState;
-        
-         if(!d.dragging&&Math.hypot(e.clientX-d.startX,
-        e.clientY-d.startY)<7)return;
-        
-         d.dragging=true;
-        selected=d.from;
-        
-         if(!d.ghost)
+        if (!dragState||e.pointerId!==dragState.pointerId)return; 
+        const d=dragState; 
+        if (!d.dragging&&Math.hypot(e.clientX-d.startX, e.clientY-d.startY)<7)return; 
+        d.dragging=true; selected=d.from; 
+        if (!d.ghost)
         {
             
-              d.ghost=d.image.cloneNode(true);
-            d.ghost.className="piece-drag-ghost";
-            
-              d.ghost.style.cssText="position:fixed;z-index:10000;pointer-events:none;user-select:none;width:"+d.width+"px;height:"+d.height+"px;object-fit:contain;";
-            
-              document.body.append(d.ghost);
-            d.source.classList.add("drag-source");
-            
+            d.ghost=d.image.cloneNode(true); d.ghost.className="piece-drag-ghost"; 
+            d.ghost.style.cssText="position:fixed;z-index:10000;pointer-events:none;user-select:none;width:"+d.width+"px;height:"+d.height+"px;object-fit:contain;"; 
+            document.body.append(d.ghost); d.source.classList.add("drag-source"); 
         }
         
-         d.ghost.style.left=(e.clientX-d.width/2)+"px";
-        
-         d.ghost.style.top=(e.clientY-d.height/2)+"px";
-        
+        d.ghost.style.left=(e.clientX-d.width/2)+"px"; 
+        d.ghost.style.top=(e.clientY-d.height/2)+"px"; 
     }
-    );
-    
-    document.addEventListener("pointerup",
-    e=>finishDrag(e));
-    
-    document.addEventListener("pointercancel",
-    e=>finishDrag(e,
-    true));
-    
+    ); 
+    document.addEventListener("pointerup", e=>finishDrag(e)); 
+    document.addEventListener("pointercancel", e=>finishDrag(e, true)); 
     function showPromotion(opts)
     {
         
-         const shade=document.createElement("div");
-        shade.className="promotion-shade";
-        
-         const dialog=document.createElement("div");
-        dialog.className="promotion-dialog";
-        
-         const h=document.createElement("h2");
-        h.textContent="Choose promotion";
-        dialog.append(h);
-        
-         const row=document.createElement("div");
-        row.className="promotion-choices";
-        
-         for(const type of ["q",
-        "r",
-        "b",
-        "n"])
+        const shade=document.createElement("div"); shade.className="promotion-shade"; 
+        const dialog=document.createElement("div"); dialog.className="promotion-dialog"; 
+        const h=document.createElement("h2"); h.textContent="Choose promotion"; dialog.append(h); 
+        const row=document.createElement("div"); row.className="promotion-choices"; 
+        for (const type of ["q", "r", "b", "n"])
         {
-            const m=opts.find(x=>x.promotion===type);
-            if(!m)continue;
-            const b=document.createElement("button");
-            b.className="promotion-choice";
-            const img=document.createElement("img");
-            img.src="../Chess/pieces/cburnett/w"+type.toUpperCase()+".svg";
-            img.alt=type;
-            b.append(img);
-            const label=document.createElement("span");
-            label.textContent=(
+            const m=opts.find(x=>x.promotion===type); if (!m)continue; const b=document.createElement("button"); b.className="promotion-choice"; const img=document.createElement("img"); img.src="../Chess/pieces/cburnett/w"+type.toUpperCase()+".svg"; img.alt=type; b.append(img); const label=document.createElement("span"); label.textContent=(
             {
-                q:"Queen",
-                r:"Rook",
-                b:"Bishop",
-                n:"Knight"
+                q:"Queen", r:"Rook", b:"Bishop", n:"Knight"
             }
-            )[type];
-            b.append(label);
-            b.onclick=()=>
+            )[type]; b.append(label); b.onclick=()=>
             {
-                shade.remove();
-                playHumanMove(m)
+                shade.remove(); playHumanMove(m)
             }
-;
-            row.append(b);
+; row.append(b);
         }
         
-         dialog.append(row);
-        shade.append(dialog);
-        document.body.append(shade);
-        
+        dialog.append(row); shade.append(dialog); document.body.append(shade); 
     }
     
     async function ai()
     {
         
-         if(clockStopped)return;
-        
-         if(!openingBooks[g.turn])await openingBookReady;
-        
-         const thinkStarted=Date.now();
-        
-         const ms=g.moves();
-        
-         if(!ms.length)
+        if (clockStopped)return; 
+        if (!openingBooks[g.turn])await openingBookReady; 
+        const thinkStarted=Date.now(); 
+        const ms=g.moves(); 
+        if (!ms.length)
         {
-            busy=false;
-            draw();
-            return;
+            busy=false; draw(); return;
         }
         
-         let chosen=null;
-        
-         const openingBook = openingBooks[g.turn];
-        
-         if(moveList.length<14&&openingBook)
+        let chosen=null; 
+        const openingBook = openingBooks[g.turn]; 
+        if (moveList.length<14&&openingBook)
         {
             
-              // Dopasuj układ figur i stronę na ruchu; dane o roszadzie i biciu w przelocie
-              // mogą różnić się między parserami PGN a aktualną pozycją mimo tego samego układu.
-              const key=g.fen().split(" ").slice(0,
-            2).join(" ");
-            
-              const choices=(openingBook.positions?.[key]||[]).filter(entry=>
-               ms.some(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci));
-            
-              if(choices.length)
+            // Dopasuj układ figur i stronę na ruchu; dane o roszadzie i biciu w przelocie
+            // mogą różnić się między parserami PGN a aktualną pozycją mimo tego samego układu.
+            const key=g.fen().split(" ").slice(0, 2).join(" "); 
+            const choices=(openingBook.positions?.[key]||[]).filter(entry=>
+            ms.some(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci)); 
+            if (choices.length)
             {
                 
-                   const total=choices.reduce((sum,
-                e)=>sum+e.count,
-                0);
-                
-                   let pick=Math.random()*total;
-                
-                   const entry=choices.find(e=>(pick-=e.count)<=0)||choices[0];
-                
-                   chosen=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci)||null;
-                
+                const total=choices.reduce((sum, e)=>sum+e.count, 0); 
+                let pick=Math.random()*total; 
+                const entry=choices.find(e=>(pick-=e.count)<=0)||choices[0]; 
+                chosen=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci)||null; 
             }
             
         }
         
-         if(!chosen)
+        if (!chosen)
         {
             
-              const depth=[5,
-            4,
-            3,
-            3,
-            2,
-            2,
-            1,
-            1][opponentIndex];
-            
-              ms.sort((a,
-            b)=>ChessEngine.moveOrder(g,
-            b)-ChessEngine.moveOrder(g,
-            a));
-            
-              let best=-Infinity,
-            alpha=-Infinity;
-            chosen=ms[0];
-            ChessEngine.resetSearchNodes();
-            
-              for(const m of ms)
+            const depth=[5, 4, 3, 3, 2, 2, 1, 1][opponentIndex]; 
+            ms.sort((a, b)=>ChessEngine.moveOrder(g, b)-ChessEngine.moveOrder(g, a)); 
+            let best=-Infinity, alpha=-Infinity; chosen=ms[0]; ChessEngine.resetSearchNodes(); 
+            for (const m of ms)
             {
                 
-                   if(clockStopped)return;
-                
-                   const child=new C(g.fen());
-                child.make(m);
-                
-                   const score=-await ChessEngine.search(child,
-                depth-1,
-                -Infinity,
-                -alpha,
-                1);
-                
-                   if(score>best)
+                if (clockStopped)return; 
+                const child=new C(g.fen()); child.make(m); 
+                const score=-await ChessEngine.search(child, depth-1, -Infinity, -alpha, 1); 
+                if (score>best)
                 {
-                    best=score;
-                    chosen=m;
+                    best=score; chosen=m;
                 }
                 
-                   if(score>alpha)alpha=score;
-                
-                   if(best>=ChessEngine.mateScore-2)break;
-                
+                if (score>alpha)alpha=score; 
+                if (best>=ChessEngine.mateScore-2)break; 
             }
             
         }
         
-         if(clockStopped)return;
-        
-         if(opponentIndex===1)
+        if (clockStopped)return; 
+        if (opponentIndex===1)
         {
-            const wait=3000-(Date.now()-thinkStarted);
-            if(wait>0)await new Promise(resolve=>setTimeout(resolve,
-            wait));
+            const wait=3000-(Date.now()-thinkStarted); if (wait>0)await new Promise(resolve=>setTimeout(resolve, wait));
         }
         
-         if(clockStopped)return;
-        
-         const before=new C(g.fen());
-        const san=g.san(chosen),
-        mover=g.turn;
-        
-         hist.push(
+        if (clockStopped)return; 
+        const before=new C(g.fen()); const san=g.san(chosen), mover=g.turn; 
+        hist.push(
         {
-            fen:g.fen(),
-            moves:[...moveList],
-            clocks:
+            fen:g.fen(), moves:[...moveList], clocks:
             {
                 ...clocks
             }
-,
-            lastMove:lastMove?
+, lastMove:lastMove?
             {
                 ...lastMove
             }
             :null
         }
-        );
-        
-         if(!completeClockMove(mover))
+        ); 
+        if (!completeClockMove(mover))
         {
-            busy=false;
-            draw();
-            return;
+            busy=false; draw(); return;
         }
         
-         lastMove=
+        lastMove=
         {
-            from:chosen.from,
-            to:chosen.to
+            from:chosen.from, to:chosen.to
         }
-;
-        g.make(chosen);
-        moveList.push(san);
-        busy=false;
-        draw();
-        
-         say(chessMoveSpeech(chosen,
-        before));
-        computerMoveCount++;
-        if(computerMoveCount%4===0&&[0,
-        3].includes(opponentIndex))setTimeout(speakCharacterLine,
-        1800);
-        
+; g.make(chosen); moveList.push(san); busy=false; draw(); 
+        say(chessMoveSpeech(chosen, before)); computerMoveCount++; if (computerMoveCount%4===0&&[0, 3].includes(opponentIndex))setTimeout(speakCharacterLine, 1800); 
     }
     $("new").onclick=()=>
     {
-        g=new C();
-        hist=[];
-        moveList=[];
-        lastMove=null;
-        moveStartNumber=1;
-        moveStartTurn="w";
-        selected=null;
-        busy=false;
-        computerMoveCount=0;
-        clocks=
+        g=new C(); hist=[]; moveList=[]; lastMove=null; moveStartNumber=1; moveStartTurn="w"; selected=null; busy=false; computerMoveCount=0; clocks=
         {
-            w:910000,
-            b:910000
+            w:910000, b:910000
         }
-;
-        clockLast=Date.now();
-        clockStopped=false;
-        draw();
-        if([0,
-        3].includes(opponentIndex))setTimeout(speakCharacterLine,
-        900);
-        if(g.turn!==playerSide)
+; clockLast=Date.now(); clockStopped=false; draw(); if ([0, 3].includes(opponentIndex))setTimeout(speakCharacterLine, 900); if (g.turn!==playerSide)
         {
-            busy=true;
-            setTimeout(ai,
-            350);
+            busy=true; setTimeout(ai, 350);
         }
     }
-;
-    $("undo").onclick=()=>
+; $("undo").onclick=()=>
     {
-        if(busy)return;
-        if(hist.length>=2)
+        if (busy)return; if (hist.length>=2)
         {
-            let target=hist[hist.length-2];
-            hist.splice(-2);
-            g.load(target.fen);
-            moveList=target.moves;
-            lastMove=target.lastMove?
+            let target=hist[hist.length-2]; hist.splice(-2); g.load(target.fen); moveList=target.moves; lastMove=target.lastMove?
             {
                 ...target.lastMove
             }
-            :null;
-            clocks=target.clocks?
+            :null; clocks=target.clocks?
             {
                 ...target.clocks
             }
             :
             {
-                w:910000,
-                b:910000
+                w:910000, b:910000
             }
 ;
         }
-        else if(hist.length)
+        else if (hist.length)
         {
-            let target=hist.pop();
-            g.load(target.fen);
-            moveList=target.moves;
-            lastMove=target.lastMove?
+            let target=hist.pop(); g.load(target.fen); moveList=target.moves; lastMove=target.lastMove?
             {
                 ...target.lastMove
             }
-            :null;
-            clocks=target.clocks?
+            :null; clocks=target.clocks?
             {
                 ...target.clocks
             }
             :
             {
-                w:910000,
-                b:910000
+                w:910000, b:910000
             }
 ;
         }
-        clockLast=Date.now();
-        clockStopped=false;
-        selected=null;
-        draw();
+        clockLast=Date.now(); clockStopped=false; selected=null; draw();
     }
-;
-    $("opponent").onchange=()=>
+; $("opponent").onchange=()=>
     {
-        opponentIndex=+$("opponent").value;
-        updateOpponent();
-        if(busy)draw();
+        opponentIndex=+$("opponent").value; updateOpponent(); if (busy)draw();
     }
-;
-    $("playerSide").onchange=()=>
+; $("playerSide").onchange=()=>
     {
-        playerSide=$("playerSide").value;
-        flipped=playerSide==="b";
-        $("new").click();
+        playerSide=$("playerSide").value; flipped=playerSide==="b"; $("new").click();
     }
-;
-    updateOpponent();
-    draw();
-    if([0,
-    3].includes(opponentIndex))setTimeout(speakCharacterLine,
-    1200);
-    $("lang").onchange=()=>ChessUI.setLanguageFlag($("lang").value,
-    $("langFlag"));
-    if(playerSide==="b")
+; updateOpponent(); draw(); if ([0, 3].includes(opponentIndex))setTimeout(speakCharacterLine, 1200); $("lang").onchange=()=>ChessUI.setLanguageFlag($("lang").value, $("langFlag")); if (playerSide==="b")
     {
-        busy=true;
-        setTimeout(ai,
-        350);
+        busy=true; setTimeout(ai, 350);
     }
     
     function formatClock(ms)
     {
-        ms=Math.max(0,
-        ms);
-        const total=Math.ceil(ms/1000),
-        m=Math.floor(total/60),
-        sec=total%60;
-        return String(m).padStart(2,
-        "0")+":"+String(sec).padStart(2,
-        "0")+(total<10?"."+String(Math.floor(ms%1000/100)):"");
+        ms=Math.max(0, ms); const total=Math.ceil(ms/1000), m=Math.floor(total/60), sec=total%60; return String(m).padStart(2, "0")+":"+String(sec).padStart(2, "0")+(total<10?"."+String(Math.floor(ms%1000/100)):"");
     }
     
     function updateClockDisplay()
     {
-        const pc=$("playerClock"),
-        oc=$("opponentClock");
-        if(pc)pc.textContent=formatClock(clocks[playerSide]);
-        if(oc)oc.textContent=formatClock(clocks[playerSide==="w"?"b":"w"]);
+        const pc=$("playerClock"), oc=$("opponentClock"); if (pc)pc.textContent=formatClock(clocks[playerSide]); if (oc)oc.textContent=formatClock(clocks[playerSide==="w"?"b":"w"]);
     }
     
     function completeClockMove(side)
     {
-        const now=Date.now();
-        clocks[side]=Math.max(0,
-        clocks[side]-(now-clockLast));
-        if(clocks[side]<=0)
+        const now=Date.now(); clocks[side]=Math.max(0, clocks[side]-(now-clockLast)); if (clocks[side]<=0)
         {
-            clockStopped=true;
-            busy=true;
-            updateClockDisplay();
-            $("status").textContent=(side===playerSide?"You ran out of time.":"Your opponent ran out of time.")+" Game over.";
-            return false;
+            clockStopped=true; busy=true; updateClockDisplay(); $("status").textContent=(side===playerSide?"You ran out of time.":"Your opponent ran out of time.")+" Game over."; return false;
         }
-        clocks[side]+=10000;
-        clockLast=now;
-        updateClockDisplay();
-        return true;
+        clocks[side]+=10000; clockLast=now; updateClockDisplay(); return true;
     }
     
     setInterval(()=>
     {
-        if(clockStopped)return;
-        const now=Date.now(),
-        side=g.turn,
-        elapsed=now-clockLast;
-        clockLast=now;
-        if(elapsed<=0)return;
-        clocks[side]=Math.max(0,
-        clocks[side]-elapsed);
-        updateClockDisplay();
-        if(clocks[side]<=0)
+        if (clockStopped)return; const now=Date.now(), side=g.turn, elapsed=now-clockLast; clockLast=now; if (elapsed<=0)return; clocks[side]=Math.max(0, clocks[side]-elapsed); updateClockDisplay(); if (clocks[side]<=0)
         {
-            clockStopped=true;
-            busy=true;
-            $("status").textContent=(side===playerSide?"You ran out of time.":"Your opponent ran out of time.")+" Game over.";
+            clockStopped=true; busy=true; $("status").textContent=(side===playerSide?"You ran out of time.":"Your opponent ran out of time.")+" Game over.";
         }
     }
-,
-    100);
-    
+, 100); 
 }
 )();
