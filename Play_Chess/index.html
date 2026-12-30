@@ -1,213 +1,111 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play Chess | TsubasaChess</title><style>
-:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--line:#46566b;--gold:#e6a84b;--text:#edf2f7;--muted:#a8b5c5}*{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(ellipse at top,#1a2a40,#101827 65%);color:var(--text);font:15px Arial,sans-serif}main{max-width:1120px;margin:auto}header{text-align:center;margin:8px 0 24px}h1{color:var(--gold);margin:0;font-size:clamp(28px,4vw,40px)}header p,.muted{color:var(--muted)}a{color:var(--gold)}.home{position:fixed;top:14px;left:14px;display:flex;align-items:center;gap:7px;text-decoration:none;font-weight:700}.home svg{width:21px;height:21px;display:block}.layout{display:grid;grid-template-columns:minmax(0,620px) minmax(260px,1fr);gap:22px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 24px #0003}.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:min(100%,590px);margin:auto;border:5px solid #79502b}.sq{border-radius:0;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;aspect-ratio:unset;overflow:hidden;position:relative;min-width:0;aspect-ratio:1;border:0;padding:0;font-size:clamp(26px,6vw,58px);line-height:1;cursor:pointer}.light{background:#f0d9b5}.dark{background:#b58863}.sq img{display:block;width:88%;height:88%;object-fit:contain;pointer-events:none;user-select:none}.sq.drag-source img{opacity:0}.sq.sel{box-shadow:inset 0 0 0 4px #e6a84b}.sq.target:after{content:"";width:22%;height:22%;border-radius:50%;background:#286d42aa;position:absolute}.sq.capture:after{content:"";position:absolute;inset:5%;border:4px solid #286d42aa;border-radius:50%}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}button,select{background:#26374c;color:var(--text);border:1px solid #53647a;border-radius:8px;padding:9px 12px;cursor:pointer}button:hover,select:hover{border-color:var(--gold)}button.primary{background:#76501f;border-color:var(--gold)}.status{background:#172436;border-radius:8px;padding:12px;margin:10px 0 12px;min-height:44px}.moves{max-height:250px;overflow:auto;background:#172436;border-radius:8px;padding:10px;font:13px/1.8 monospace;white-space:pre-wrap}.sound{display:flex;align-items:center;gap:6px}.sound input{accent-color:var(--gold)}@media(max-width:700px){body{padding:12px}.layout{grid-template-columns:1fr}.panel{padding:11px}}
-.opponent-panel{display:flex;align-items:center;gap:14px;padding:10px 12px;margin:10px 0 12px;border:1px solid #53647a;border-radius:12px;background:#172436}.opponent-portrait{display:block;width:100%;height:100%;object-fit:cover;object-position:center 22%;border-radius:inherit}.opponent-avatar{width:80px;height:100px;display:block;flex:none;border-radius:10px;background-color:#26374c;background-image:url('../assets/opponents.webp');background-repeat:no-repeat;background-size:400% 200%;box-shadow:0 3px 12px #0005}.opponent-kicker{font-size:10px;letter-spacing:1.5px;color:var(--gold);margin-bottom:4px}.opponent-sub{font-size:12px;color:var(--muted);margin-top:4px}.opponent-clock{margin-left:auto;text-align:right;white-space:nowrap}.clock-label{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}.clock-time{font:700 clamp(20px,2.4vw,27px)/1.2 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--text)}.player-clock{display:flex;align-items:center;margin-left:auto;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#172436}.player-clock .clock-time{font-size:21px}.settings-panel{display:grid;gap:10px;padding:14px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.setting-row>label:first-child{color:var(--muted);font-size:13px}.setting-row select{min-width:140px;max-width:65%}.sound{margin:0}.moves-panel{margin-top:12px;padding:14px}.moves-panel h2{margin:0 0 10px;color:var(--gold);font-size:18px}.position-panel{margin-top:12px;padding:14px}.position-panel h3{margin:10px 0 7px;font-size:14px;color:var(--gold)}.position-panel .moves{max-height:120px}.game-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.promotion-shade{position:fixed;inset:0;z-index:5000;background:#050b16cc;display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px)}.promotion-dialog{width:min(440px,100%);background:linear-gradient(145deg,#24364d,#121d2d);border:1px solid #d6a24b;border-radius:20px;padding:24px;box-shadow:0 24px 80px #0009;text-align:center}.promotion-dialog h2{margin:0 0 20px;color:#f1c36d}.promotion-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.promotion-choice{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;background:#30445e;border:1px solid #64748b;border-radius:12px;color:#fff}.promotion-choice:hover{border-color:#f1c36d;background:#3c5471}.promotion-choice img{width:clamp(42px,12vw,66px);height:auto}.promotion-choice span{font-size:12px}
-/* Układ dopasowany do wysokości i szerokości okna */
-html,body{height:100%;min-height:0}
-body{height:100dvh;overflow:hidden;padding:2.5dvh 2.5vw}
-main{width:95vw;height:95dvh;max-width:none;margin:0 auto;display:flex;flex-direction:column;min-height:0}
-header{flex:none;margin:0 0 8px;padding:0}
-h1{font-size:clamp(22px,2.4vw,32px);line-height:1.15}
-.layout{flex:1;min-height:0;grid-template-columns:minmax(0,1.1fr) minmax(280px,.8fr);gap:clamp(10px,1.4vw,20px);align-items:stretch}
-.layout>section.panel{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:5px}
-.layout>aside{display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:10px}
-.opponent-panel{flex:none;margin:0 0 8px;padding:7px 10px;min-height:0}
-.opponent-avatar{width:72px;height:88px}
-.status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);flex:none;min-height:0;margin:0 0 8px;padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.board-wrap{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
-#board{width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;flex:none;margin:auto}
-.game-actions{display:flex;flex:none;flex-wrap:nowrap;align-items:center;gap:8px;margin-top:8px}
-.game-actions button{white-space:nowrap;padding:8px 13px}
-.player-clock{margin-left:auto;padding:4px 10px}
-.player-clock .clock-label{display:none}
-.player-clock .clock-time{font-size:20px}
-.settings-panel{flex:none;padding:12px}
-.moves-panel{display:flex;flex:1;flex-direction:column;min-height:0;margin:0;padding:12px}
-.moves-panel h2{flex:none;margin-bottom:8px}
-.moves-panel .moves{flex:1;min-height:0;max-height:none;overflow:auto}
-.position-panel{flex:none;margin:0;padding:10px}
-.position-panel h3{margin:4px 0}
-.position-panel .moves{max-height:44px;min-height:24px;overflow:auto;padding:5px}
-@media(max-width:700px){body{height:auto;min-height:100dvh;overflow:auto;padding:12px}main{width:100%;height:auto;min-height:0}.layout{grid-template-columns:1fr}.layout>section.panel{overflow:visible}.layout>aside{overflow:visible}.board-wrap{flex:0 0 auto;width:100%;height:auto;aspect-ratio:1;max-width:590px;margin:0 auto}#board{display:grid;width:100%;height:100%;aspect-ratio:1;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));flex:none}.game-actions{flex-wrap:wrap}.moves-panel{flex:none}.moves-panel .moves{height:250px;max-height:250px;min-height:250px;overflow:auto}.position-panel{flex:none}}
-@media(max-height:650px) and (min-width:701px){.opponent-avatar{width:58px;height:68px}.opponent-panel{padding:5px 8px}.status{padding:5px 8px}.game-actions button{padding:6px 10px}}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Play Chess | TsubasaChess</title>
+    <link rel="stylesheet" href="../Chess/chess-ui.css">
+    <link rel="stylesheet" href="css/play-chess.css">
+</head>
+<body>
+    <main>
+        <div class="layout">
+            <section class="panel">
+                <div class="opponent-panel">
+                    <div class="opponent-avatar" id="opponentAvatar" aria-label="Opponent portrait"></div>
+                    <div>
+                        <div class="opponent-kicker">YOUR OPPONENT</div>
+                        <strong id="opponentName">Frieren</strong>
+                        <div class="opponent-sub" id="opponentSub">Expert</div>
+                    </div>
+                    <div class="opponent-clock">
+                        <div class="clock-label">Opponent time</div>
+                        <div class="clock-time" id="opponentClock">15:10</div>
+                    </div>
+                </div>
 
-.right-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0 0 2px;padding:0 4px}
-.right-header h1{text-align:left}
-.right-header .library-link{margin-left:auto;text-decoration:none;font-size:13px;font-weight:700;border:1px solid #53647a;border-radius:9px;background:#1b293b;padding:9px 12px;white-space:nowrap}.right-header .home{position:static;flex:none;width:36px;height:36px;justify-content:center;border:1px solid #53647a;border-radius:9px;background:#1b293b;padding:7px}
-.sq.last-move{box-shadow:inset 0 0 0 4px #e6a84b,inset 0 0 0 999px #e6a84b33}
+                <div class="status" id="status">Your move — White.</div>
 
-/* Odsunięcie portretu przeciwnika i jego zegara od krawędzi panelu */
-.opponent-panel{padding:4px 6px;gap:8px}
-.opponent-avatar{width:72px;height:88px;border-radius:6px}
-.opponent-clock{margin-right:4px;padding-right:2px}
-@media(max-height:650px) and (min-width:701px){.opponent-avatar{width:58px;height:68px}.opponent-panel{padding:4px 6px}}
-</style></head><body><main><div class="layout">
-<section class="panel">
- <div class="opponent-panel">
-  <div class="opponent-avatar" id="opponentAvatar" aria-label="Opponent portrait"></div>
-  <div><div class="opponent-kicker">YOUR OPPONENT</div><strong id="opponentName">Frieren</strong><div class="opponent-sub" id="opponentSub">Expert</div></div>
-  <div class="opponent-clock"><div class="clock-label">Opponent time</div><div class="clock-time" id="opponentClock">15:10</div></div>
- </div>
- <div class="status" id="status">Your move — White.</div>
- <div class="board-wrap"><div class="board" id="board"></div></div>
- <div class="game-actions"><button class="primary" id="new">New Game</button><button id="undo">Undo</button><div class="player-clock"><div><div class="clock-time" id="playerClock">15:10</div></div></div></div>
-</section>
-<aside>
- <header class="right-header"><h1>Play Chess</h1><a class="library-link" href="library.html">My Library</a><a class="home" href="../" aria-label="Home" title="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8v9.7h-6v-6h-6v6H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></a></header>
- <section class="panel settings-panel">
-  <div class="setting-row"><label for="lang">Language</label><div><span id="langFlag" class="flag-icon flag-uk"></span> <select id="lang"><option value="en">English</option><option value="pl">Polski</option></select></div></div>
-  <div class="setting-row"><label for="opponent">Opponent</label><select id="opponent"><option value="0">Frieren</option><option value="1">Bakugo Katsuki</option><option value="2">Tsubasa</option><option value="3">Fern</option><option value="4">Captain Capybara</option><option value="5">Red Panda</option><option value="6">Giant Panda</option><option value="7">Gorilla</option></select></div>
-  <div class="setting-row"><label for="playerSide">Play as</label><select id="playerSide"><option value="w">White</option><option value="b">Black</option></select></div>
-  <div class="setting-row"><label for="sound">Sound</label><label class="sound"><input type="checkbox" id="sound"> 🔊</label></div>
- </section>
- <section class="panel moves-panel"><h2>Moves</h2><div class="moves" id="moves">Game started.</div></section>
- 
-</aside>
-</div></main><link rel="stylesheet" href="../Chess/chess-ui.css"><script src="../Chess/evaluation-dictionary.js"></script><script src="../Chess/chess-core.js"></script><script src="../Chess/chess-ui.js"></script><script>
-(()=>{const opponents=[["frieren","Frieren","♀","🧝🏻‍♀️","#b9d8f4"],["bakugo","Bakugo Katsuki","♂","💥","#e5a04d"],["tsubasa","Tsubasa","♂","⚽","#a8d7b1"],["fern","Fern","♀","🪄","#cbb8e8"],["capybara","Captain Capybara","♂","🧢","#f2d47b"],["redpanda","Red Panda","♀","🦊","#f2b1ad"],["panda","Giant Panda","♀","🐼","#b9dfd0"],["gorilla","Gorilla","♂","🦍","#f3b18a"]];
-function updateOpponent(){const o=opponents[opponentIndex];const a=$('opponentAvatar'),n=$('opponentName'),sub=$('opponentSub');if(a){a.setAttribute('role','img');a.setAttribute('aria-label',o[1]);if(opponentIndex===1){a.innerHTML='<img class="opponent-portrait" alt="Bakugo Katsuki" src="../assets/bakugo-avatar.jpg">';a.style.backgroundImage='none';}else{const spriteIndex=opponentIndex>1?opponentIndex-1:opponentIndex;const col=spriteIndex%4,row=Math.floor(spriteIndex/4);a.textContent='';a.style.backgroundImage="url('../assets/opponents.webp')";a.style.backgroundSize='400% 200%';a.style.backgroundPosition=(col*100/3)+'% '+(row*100)+'%';}}if(n)n.textContent=o[1];if(sub)sub.textContent=opponentIndex===2?"Your opening style · first 7 moves":['Expert','Expert','Expert','Advanced','Intermediate','Intermediate','Beginner','Beginner'][opponentIndex];updateClockDisplay();}
-const $=id=>document.getElementById(id),C=ChessCore.Chess;let openingBook=null;const openingBookReady=fetch("../chess-library/opening-book.json?v=20261229-3",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>(openingBook=data)).catch(()=>null);let g=new C(),hist=[],selected=null,lastMove=null,flipped=false,busy=false,clocks={w:910000,b:910000},clockLast=Date.now(),clockStopped=false,moveList=[],moveStartNumber=1,moveStartTurn="w",playerSide="w",opponentIndex=0;function piecePath(p){return "../Chess/pieces/cburnett/"+p.s+p.c.toUpperCase()+".svg";}function say(s,queue=false){if(!$("sound").checked||!("speechSynthesis"in window))return;let u=new SpeechSynthesisUtterance(s);u.lang=$("lang").value==="pl"?"pl-PL":"en-US";let vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase()));let female=/female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i,male=/male|man|david|mark|guy|james|daniel|george|thomas|matthew/i;u.voice=vs.find(v=>(opponents[opponentIndex][2]==="♀"?female:male).test(v.name))||vs[0];if(opponentIndex===3){u.pitch=1.2;u.rate=1.08;}else if(opponentIndex===0){u.pitch=.88;u.rate=.92;}if(!queue)speechSynthesis.cancel();speechSynthesis.speak(u);}
-const characterLines={frieren:{pl:["Dobrze. Zobaczmy, jak ta partia się potoczy.","Szachy są ciekawe. Czasem jeden ruch zmienia wszystko.","Nie musimy się spieszyć. Mamy dużo czasu.","Ten ruch wygląda obiecująco. Chyba.","Ciekawe. Nie spodziewałam się tego.","Himmel pewnie uznałby ten ruch za efektowny."],en:["All right. Let's see how this game develops.","Chess is interesting. One move can change everything.","There is no need to hurry. We have time.","That move looks promising. Probably.","Interesting. I didn't expect that.","Himmel would probably call that move impressive."]},fern:{pl:["Powodzenia! Proszę tylko nie lekceważyć moich ruchów.","O, to było naprawdę dobre! Ale jeszcze nie koniec.","Proszę uważać na przekątną. To może być ważne.","Skupmy się. Każdy ruch ma znaczenie!","Czy na pewno chce pan zostawić tę figurę bez obrony?","Świetnie! Lubię partie, w których trzeba pomyśleć."],en:["Good luck! Just please don't underestimate my moves.","Oh, that was really good! But we're not finished yet.","Please watch the diagonal. It may become important.","Let's focus. Every move matters!","Are you sure you want to leave that piece undefended?","Wonderful! I like games that make me think."]}};
-let computerMoveCount=0,dragState=null,suppressClickUntil=0;
-function speakCharacterLine(){if(opponentIndex!==0&&opponentIndex!==3)return;const lang=$("lang").value==="pl"?"pl":"en",pool=characterLines[opponentIndex===0?"frieren":"fern"][lang];say(pool[Math.floor(Math.random()*pool.length)],true);}
-function chessMoveSpeech(m,position){const pl=$("lang").value==="pl",names=pl?{k:"Król",q:"Hetman",r:"Wieża",b:"Goniec",n:"Skoczek",p:"Pion"}:{k:"King",q:"Queen",r:"Rook",b:"Bishop",n:"Knight",p:"Pawn"};if(m.castle)return pl?(m.castle.toLowerCase().includes("q")?"Długa roszada":"Krótka roszada"):(m.castle.toLowerCase().includes("q")?"Long castling":"Short castling");const piece=m.promotion||position.b[m.from]?.c,sq=String.fromCharCode(97+(m.to%8))+" "+({1:pl?"jeden":"one",2:pl?"dwa":"two",3:pl?"trzy":"three",4:pl?"cztery":"four",5:pl?"pięć":"five",6:pl?"sześć":"six",7:pl?"siedem":"seven",8:pl?"osiem":"eight"})[Math.floor(m.to/8)+1];return names[piece]+", "+sq;}function draw(){let b=$("board");b.innerHTML="";let moves=g.moves();for(let n=0;n<64;n++){let row=n>>3,col=n%8,i=flipped?row*8+(7-col):(7-row)*8+col,p=g.b[i],btn=document.createElement("button");btn.className="sq "+(((i%8+(i>>3))%2)?"light":"dark");if(lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add("last-move");if(selected===i)btn.classList.add("sel");if(selected!==null&&moves.some(m=>m.from===selected&&m.to===i))btn.classList.add(p?"capture":"target");if(p){let img=document.createElement("img");img.src=piecePath(p);img.alt=(p.s==="w"?"White ":"Black ")+p.c;img.draggable=false;btn.append(img);}btn.dataset.square=String(i);btn.onclick=()=>{if(Date.now()<suppressClickUntil)return;click(i);};b.append(btn);}let over=!moves.length;if(over)clockStopped=true;$("status").textContent=over?(g.check()?"Checkmate.":"Draw — no legal moves."):(busy?opponents[opponentIndex][1]+" is thinking…":g.turn===playerSide?"Your move":opponents[opponentIndex][1]+" to move…");const moveRows=[];for(let i=0;i<moveList.length;i++){const offset=i+(moveStartTurn==="b"?1:0),number=moveStartNumber+Math.floor(offset/2);if(offset%2===1&&moveRows.length&&moveRows[moveRows.length-1].startsWith(number+". "))moveRows[moveRows.length-1]+="   "+moveList[i];else moveRows.push((offset%2===0?number+". ":number+"... ")+moveList[i]);}$("moves").textContent=moveRows.join("\n")||"Game started.";updateClockDisplay();}function click(i){if(busy||g.turn!==playerSide)return;let p=g.b[i];if(selected!==null){let opts=g.moves().filter(m=>m.from===selected&&m.to===i);if(opts.length){if(opts.length>1){showPromotion(opts);return;}playHumanMove(opts[0]);return;}}selected=p?.s===playerSide?i:null;draw();}function playHumanMove(m){const mover=g.turn,san=g.san(m);hist.push({fen:g.fen(),moves:[...moveList],clocks:{...clocks},lastMove:lastMove?{...lastMove}:null});if(!completeClockMove(mover))return;lastMove={from:m.from,to:m.to};g.make(m);moveList.push(san);selected=null;draw();if(g.turn!==playerSide&&g.moves().length){busy=true;setTimeout(ai,350);}}
-function finishDrag(e,cancelled=false){
- if(!dragState||e.pointerId!==dragState.pointerId)return;
- const d=dragState;dragState=null;
- if(d.ghost)d.ghost.remove();
- if(d.source)d.source.classList.remove("drag-source");
- if(!d.dragging)return;
- if(cancelled){selected=null;draw();return;}
- suppressClickUntil=Date.now()+350;
- const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".sq");
- const to=target?Number(target.dataset.square):NaN;
- const opts=Number.isInteger(to)?g.moves().filter(m=>m.from===d.from&&m.to===to):[];
- if(opts.length>1)showPromotion(opts);
- else if(opts.length===1)playHumanMove(opts[0]);
- else{selected=null;draw();}
-}
-$("board").addEventListener("pointerdown",e=>{
- if(e.button!==0||busy||g.turn!==playerSide)return;
- const sq=e.target.closest(".sq");if(!sq)return;
- const from=Number(sq.dataset.square),p=g.b[from];
- if(!p||p.s!==playerSide)return;
- const img=sq.querySelector("img");if(!img)return;
- dragState={pointerId:e.pointerId,from,startX:e.clientX,startY:e.clientY,dragging:false,source:sq,image:img,ghost:null,width:img.getBoundingClientRect().width,height:img.getBoundingClientRect().height};
-});
-document.addEventListener("pointermove",e=>{
- if(!dragState||e.pointerId!==dragState.pointerId)return;
- const d=dragState;
- if(!d.dragging&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)<7)return;
- d.dragging=true;selected=d.from;
- if(!d.ghost){
-  d.ghost=d.image.cloneNode(true);d.ghost.className="piece-drag-ghost";
-  d.ghost.style.cssText="position:fixed;z-index:10000;pointer-events:none;user-select:none;width:"+d.width+"px;height:"+d.height+"px;object-fit:contain;";
-  document.body.append(d.ghost);d.source.classList.add("drag-source");
- }
- d.ghost.style.left=(e.clientX-d.width/2)+"px";
- d.ghost.style.top=(e.clientY-d.height/2)+"px";
-});
-document.addEventListener("pointerup",e=>finishDrag(e));
-document.addEventListener("pointercancel",e=>finishDrag(e,true));
-function showPromotion(opts){
- const shade=document.createElement("div");shade.className="promotion-shade";
- const dialog=document.createElement("div");dialog.className="promotion-dialog";
- const h=document.createElement("h2");h.textContent="Choose promotion";dialog.append(h);
- const row=document.createElement("div");row.className="promotion-choices";
- for(const type of ["q","r","b","n"]){const m=opts.find(x=>x.promotion===type);if(!m)continue;const b=document.createElement("button");b.className="promotion-choice";const img=document.createElement("img");img.src="../Chess/pieces/cburnett/w"+type.toUpperCase()+".svg";img.alt=type;b.append(img);const label=document.createElement("span");label.textContent=({q:"Queen",r:"Rook",b:"Bishop",n:"Knight"})[type];b.append(label);b.onclick=()=>{shade.remove();playHumanMove(m)};row.append(b);}
- dialog.append(row);shade.append(dialog);document.body.append(shade);
-}
-const EVAL=ChessEvaluationDictionary, MATE_SCORE=EVAL.terminal.mateScore;
-function evaluatePosition(pos){
- const cfg=EVAL.position;
- let white=0,bishopPair={w:0,b:0};
- for(let i=0;i<64;i++){
-  const p=pos.b[i];if(!p)continue;
-  const f=i%8,r=i>>3,sign=p.s==="w"?1:-1;
-  const center=7-(Math.abs(3.5-f)+Math.abs(3.5-r));
-  let bonus=0;
-  if(p.c==="p")bonus=(p.s==="w"?r:7-r)*cfg.pawnAdvance+center*cfg.pawnCenter;
-  else if(p.c==="n")bonus=center*cfg.knightCenter;
-  else if(p.c==="b"){bonus=center*cfg.bishopCenter;bishopPair[p.s]++;}
-  else if(p.c==="r"){let open=true;for(let y=0;y<8;y++){const q=pos.b[y*8+f];if(q&&q.c==="p"){open=false;break;}}if(open)bonus+=cfg.rookOpenFile;}
-  else if(p.c==="q")bonus=center*cfg.queenCenter;
-  else if(p.c==="k"){const endgame=pos.b.filter(q=>q&&q.c!=="k"&&q.c!=="p").length<=cfg.endgamePieceCountMax;bonus=endgame?center*cfg.kingEndgameCenter:center*cfg.kingMiddlegameCenter;}
-  white+=sign*(ChessCore.vals[p.c]+bonus);
- }
- if(bishopPair.w>=2)white+=cfg.bishopPair;if(bishopPair.b>=2)white-=cfg.bishopPair;
- if(pos.check(pos.turn))white+=pos.turn==="w"?-cfg.checkPenalty:cfg.checkPenalty;
- return pos.turn==="w"?white:-white;
-}
-function moveOrder(pos,m){
- const cfg=EVAL.moveOrdering;
- const mover=pos.b[m.from],target=m.ep?{c:"p"}:pos.b[m.to];
- let v=0;if(target)v+=cfg.capturedPieceMultiplier*ChessCore.vals[target.c]-ChessCore.vals[mover.c];
- if(m.promotion)v+=ChessCore.vals[m.promotion]+cfg.promotionBonus;
- if(m.castle)v+=cfg.castlingBonus;
- const f=m.to%8,r=m.to>>3;v+=(7-(Math.abs(3.5-f)+Math.abs(3.5-r)))*cfg.destinationCenterMultiplier;
- return v;
-}
-let searchNodes=0;
-async function search(pos,depth,alpha,beta,ply){
- if(++searchNodes%160===0)await new Promise(resolve=>setTimeout(resolve,0));
- const moves=pos.moves();
- if(!moves.length)return pos.check(pos.turn)?-MATE_SCORE+ply:0;
- if(depth<=0)return evaluatePosition(pos);
- moves.sort((a,b)=>moveOrder(pos,b)-moveOrder(pos,a));
- let best=-Infinity;
- for(const m of moves){
-  const child=new C(pos.fen());child.make(m);
-  const score=-await search(child,depth-1,-beta,-alpha,ply+1);
-  if(score>best)best=score;
-  if(score>alpha)alpha=score;
-  if(alpha>=beta)break;
- }
- return best;
-}
-async function ai(){
- if(clockStopped)return;
- if(!openingBook)await openingBookReady;
- const thinkStarted=Date.now();
- const ms=g.moves();
- if(!ms.length){busy=false;draw();return;}
- let chosen=null;
- if(moveList.length<14&&openingBook){
-  // Dopasuj układ figur i stronę na ruchu; dane o roszadzie i biciu w przelocie
-  // mogą różnić się między parserami PGN a aktualną pozycją mimo tego samego układu.
-  const key=g.fen().split(" ").slice(0,2).join(" ");
-  const choices=(openingBook.positions?.[key]||[]).filter(entry=>
-   ms.some(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci));
-  if(choices.length){
-   const total=choices.reduce((sum,e)=>sum+e.count,0);
-   let pick=Math.random()*total;
-   const entry=choices.find(e=>(pick-=e.count)<=0)||choices[0];
-   chosen=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci)||null;
-  }
- }
- if(!chosen){
-  const depth=[5,4,3,3,2,2,1,1][opponentIndex];
-  ms.sort((a,b)=>moveOrder(g,b)-moveOrder(g,a));
-  let best=-Infinity,alpha=-Infinity;chosen=ms[0];searchNodes=0;
-  for(const m of ms){
-   if(clockStopped)return;
-   const child=new C(g.fen());child.make(m);
-   const score=-await search(child,depth-1,-Infinity,-alpha,1);
-   if(score>best){best=score;chosen=m;}
-   if(score>alpha)alpha=score;
-   if(best>=MATE_SCORE-2)break;
-  }
- }
- if(clockStopped)return;
- if(opponentIndex===1){const wait=3000-(Date.now()-thinkStarted);if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait));}
- if(clockStopped)return;
- const before=new C(g.fen());const san=g.san(chosen),mover=g.turn;
- hist.push({fen:g.fen(),moves:[...moveList],clocks:{...clocks},lastMove:lastMove?{...lastMove}:null});
- if(!completeClockMove(mover)){busy=false;draw();return;}
- lastMove={from:chosen.from,to:chosen.to};g.make(chosen);moveList.push(san);busy=false;draw();
- say(chessMoveSpeech(chosen,before));computerMoveCount++;if(computerMoveCount%4===0&&[0,3].includes(opponentIndex))setTimeout(speakCharacterLine,1800);
-}$("new").onclick=()=>{g=new C();hist=[];moveList=[];lastMove=null;moveStartNumber=1;moveStartTurn="w";selected=null;busy=false;computerMoveCount=0;clocks={w:910000,b:910000};clockLast=Date.now();clockStopped=false;draw();if([0,3].includes(opponentIndex))setTimeout(speakCharacterLine,900);if(g.turn!==playerSide){busy=true;setTimeout(ai,350);}};$("undo").onclick=()=>{if(busy)return;if(hist.length>=2){let target=hist[hist.length-2];hist.splice(-2);g.load(target.fen);moveList=target.moves;lastMove=target.lastMove?{...target.lastMove}:null;clocks=target.clocks?{...target.clocks}:{w:910000,b:910000};}else if(hist.length){let target=hist.pop();g.load(target.fen);moveList=target.moves;lastMove=target.lastMove?{...target.lastMove}:null;clocks=target.clocks?{...target.clocks}:{w:910000,b:910000};}clockLast=Date.now();clockStopped=false;selected=null;draw();};$("opponent").onchange=()=>{opponentIndex=+$("opponent").value;updateOpponent();if(busy)draw();};$("playerSide").onchange=()=>{playerSide=$("playerSide").value;flipped=playerSide==="b";$("new").click();};updateOpponent();draw();if([0,3].includes(opponentIndex))setTimeout(speakCharacterLine,1200);$("lang").onchange=()=>ChessUI.setLanguageFlag($("lang").value,$("langFlag"));if(playerSide==="b"){busy=true;setTimeout(ai,350);}
-function formatClock(ms){ms=Math.max(0,ms);const total=Math.ceil(ms/1000),m=Math.floor(total/60),sec=total%60;return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")+(total<10?"."+String(Math.floor(ms%1000/100)):"");}
-function updateClockDisplay(){const pc=$("playerClock"),oc=$("opponentClock");if(pc)pc.textContent=formatClock(clocks[playerSide]);if(oc)oc.textContent=formatClock(clocks[playerSide==="w"?"b":"w"]);}
-function completeClockMove(side){const now=Date.now();clocks[side]=Math.max(0,clocks[side]-(now-clockLast));if(clocks[side]<=0){clockStopped=true;busy=true;updateClockDisplay();$("status").textContent=(side===playerSide?"You ran out of time.":"Your opponent ran out of time.")+" Game over.";return false;}clocks[side]+=10000;clockLast=now;updateClockDisplay();return true;}
-setInterval(()=>{if(clockStopped)return;const now=Date.now(),side=g.turn,elapsed=now-clockLast;clockLast=now;if(elapsed<=0)return;clocks[side]=Math.max(0,clocks[side]-elapsed);updateClockDisplay();if(clocks[side]<=0){clockStopped=true;busy=true;$("status").textContent=(side===playerSide?"You ran out of time.":"Your opponent ran out of time.")+" Game over."; }},100);
-})();
-</script></body></html>
+                <div class="board-wrap">
+                    <div class="board" id="board"></div>
+                </div>
+
+                <div class="game-actions">
+                    <button class="primary" id="new">New Game</button>
+                    <button id="undo">Undo</button>
+                    <div class="player-clock">
+                        <div>
+                            <div class="clock-time" id="playerClock">15:10</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <aside>
+                <header class="right-header">
+                    <h1>Play Chess</h1>
+                    <a class="library-link" href="library.html">My Library</a>
+                    <a class="home" href="../" aria-label="Home" title="Back to home">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 10.8 12 3l9 7.8v9.7h-6v-6h-6v6H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+                        </svg>
+                    </a>
+                </header>
+
+                <section class="panel settings-panel">
+                    <div class="setting-row">
+                        <label for="lang">Language</label>
+                        <div>
+                            <span id="langFlag" class="flag-icon flag-uk"></span>
+                            <select id="lang">
+                                <option value="en">English</option>
+                                <option value="pl">Polski</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <label for="opponent">Opponent</label>
+                        <select id="opponent">
+                            <option value="0">Frieren</option>
+                            <option value="1">Bakugo Katsuki</option>
+                            <option value="2">Tsubasa</option>
+                            <option value="3">Fern</option>
+                            <option value="4">Captain Capybara</option>
+                            <option value="5">Red Panda</option>
+                            <option value="6">Giant Panda</option>
+                            <option value="7">Gorilla</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-row">
+                        <label for="playerSide">Play as</label>
+                        <select id="playerSide">
+                            <option value="w">White</option>
+                            <option value="b">Black</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-row">
+                        <label for="sound">Sound</label>
+                        <label class="sound">
+                            <input type="checkbox" id="sound"> 🔊
+                        </label>
+                    </div>
+                </section>
+
+                <section class="panel moves-panel">
+                    <h2>Moves</h2>
+                    <div class="moves" id="moves">Game started.</div>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <script src="../Chess/evaluation-dictionary.js"></script>
+    <script src="../Chess/chess-core.js"></script>
+    <script src="../Chess/chess-engine.js"></script>
+    <script src="../Chess/chess-ui.js"></script>
+    <script src="js/play-chess.js"></script>
+</body>
+</html>
