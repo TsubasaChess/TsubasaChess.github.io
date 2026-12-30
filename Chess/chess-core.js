@@ -1,5 +1,5 @@
 (function(g){
-const files="abcdefgh",vals={p:100,n:320,b:330,r:500,q:900,k:20000};
+const files="abcdefgh",vals=(g.ChessEvaluationDictionary&&g.ChessEvaluationDictionary.pieceValues)||{p:100,n:320,b:330,r:500,q:900,k:20000};
 const clone=b=>b.map(x=>x&&{...x}),sq=(f,r)=>r*8+f,alg=i=>files[i%8]+(Math.floor(i/8)+1),idx=s=>files.indexOf(s[0])+8*(+s[1]-1);
 class Chess{
  constructor(fen){this.load(fen||"start");}
