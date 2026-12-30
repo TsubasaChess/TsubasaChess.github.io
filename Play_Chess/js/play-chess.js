@@ -142,8 +142,10 @@
         let u=new SpeechSynthesisUtterance(s);
         u.lang=$("lang").value==="pl"?"pl-PL":"en-US";
         let vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase()));
-        let female=/female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i,
-        male=/male|man|david|mark|guy|james|daniel|george|thomas|matthew/i;
+        let female =
+            /female|woman|zira|samantha|karen|susan|victoria|aria|jenny|eva|paulina|zofia|ewa|agnieszka|magda|ania|katarzyna/i;
+        let male =
+            /male|man|david|mark|guy|james|daniel|george|thomas|matthew/i;
         u.voice=vs.find(v=>(opponents[opponentIndex][2]==="♀"?female:male).test(v.name))||vs[0];
         if (opponentIndex===3)
         {
@@ -231,7 +233,17 @@
             p:"Pawn"
         }
 ;
-        if (m.castle)return pl?(m.castle.toLowerCase().includes("q")?"Długa roszada":"Krótka roszada"):(m.castle.toLowerCase().includes("q")?"Long castling":"Short castling");
+        if (m.castle)
+        {
+            const longCastling = m.castle.toLowerCase().includes("q");
+
+            if (pl)
+            {
+                return longCastling ? "Długa roszada" : "Krótka roszada";
+            }
+
+            return longCastling ? "Long castling" : "Short castling";
+        }
         const piece=m.promotion||position.b[m.from]?.c,
         sq=String.fromCharCode(97+(m.to%8))+" "+(
         {
@@ -264,7 +276,13 @@
             btn.className="sq "+(((i%8+(i>>3))%2)?"light":"dark");
             if (lastMove&&(lastMove.from===i||lastMove.to===i))btn.classList.add("last-move");
             if (selected===i)btn.classList.add("sel");
-            if (selected!==null&&moves.some(m=>m.from===selected&&m.to===i))btn.classList.add(p?"capture":"target");
+            if (
+                selected !== null
+                && moves.some(move => move.from === selected && move.to === i)
+            )
+            {
+                btn.classList.add(p ? "capture" : "target");
+            }
             if (p)
             {
                 let img=document.createElement("img");
@@ -284,7 +302,24 @@
         }
         let over=!moves.length;
         if (over)clockStopped=true;
-        $("status").textContent=over?(g.check()?"Checkmate.":"Draw — no legal moves."):(busy?opponents[opponentIndex][1]+" is thinking…":g.turn===playerSide?"Your move":opponents[opponentIndex][1]+" to move…");
+        if (over)
+        {
+            $("status").textContent = g.check()
+                ? "Checkmate."
+                : "Draw — no legal moves.";
+        }
+        else if (busy)
+        {
+            $("status").textContent = opponents[opponentIndex][1] + " is thinking…";
+        }
+        else if (g.turn === playerSide)
+        {
+            $("status").textContent = "Your move";
+        }
+        else
+        {
+            $("status").textContent = opponents[opponentIndex][1] + " to move…";
+        }
         const moveRows=[];
         for (let i=0;
         i<moveList.length;
@@ -292,7 +327,14 @@
         {
             const offset=i+(moveStartTurn==="b"?1:0),
             number=moveStartNumber+Math.floor(offset/2);
-            if (offset%2===1&&moveRows.length&&moveRows[moveRows.length-1].startsWith(number+". "))moveRows[moveRows.length-1]+="   "+moveList[i];
+            if (
+            offset % 2 === 1
+            && moveRows.length
+            && moveRows[moveRows.length - 1].startsWith(number + ". ")
+        )
+        {
+            moveRows[moveRows.length - 1] += "   " + moveList[i];
+        }
             else moveRows.push((offset%2===0?number+". ":number+"... ")+moveList[i]);
         }
         $("moves").textContent=moveRows.join("\n")||"Game started.";
@@ -456,7 +498,14 @@
               d.ghost=d.image.cloneNode(true);
             d.ghost.className="piece-drag-ghost";
             
-              d.ghost.style.cssText="position:fixed;z-index:10000;pointer-events:none;user-select:none;width:"+d.width+"px;height:"+d.height+"px;object-fit:contain;";
+                d.ghost.style.cssText =
+                    "position:fixed;"
+                    + "z-index:10000;"
+                    + "pointer-events:none;"
+                    + "user-select:none;"
+                    + "width:" + d.width + "px;"
+                    + "height:" + d.height + "px;"
+                    + "object-fit:contain;";
             
               document.body.append(d.ghost);
             d.source.classList.add("drag-source");
@@ -562,7 +611,11 @@
             2).join(" ");
             
               const choices=(openingBook.positions?.[key]||[]).filter(entry=>
-               ms.some(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci));
+                ms.some(move =>
+                    ChessCore.alg(move.from)
+                    + ChessCore.alg(move.to)
+                    + (move.promotion || "") === entry.uci
+                ));
             
               if (choices.length)
             {
@@ -575,7 +628,11 @@
                 
                    const entry=choices.find(e=>(pick-=e.count)<=0)||choices[0];
                 
-                   chosen=ms.find(m=>ChessCore.alg(m.from)+ChessCore.alg(m.to)+(m.promotion||"")===entry.uci)||null;
+                    chosen = ms.find(move =>
+                        ChessCore.alg(move.from)
+                        + ChessCore.alg(move.to)
+                        + (move.promotion || "") === entry.uci
+                    ) || null;
                 
             }
             
@@ -830,7 +887,11 @@
             clockStopped=true;
             busy=true;
             updateClockDisplay();
-            $("status").textContent=(side===playerSide?"You ran out of time.":"Your opponent ran out of time.")+" Game over.";
+            const message = side === playerSide
+                ? "You ran out of time."
+                : "Your opponent ran out of time.";
+
+            $("status").textContent = message + " Game over.";
             return false;
         }
         clocks[side]+=10000;
@@ -854,7 +915,11 @@
         {
             clockStopped=true;
             busy=true;
-            $("status").textContent=(side===playerSide?"You ran out of time.":"Your opponent ran out of time.")+" Game over.";
+            const message = side === playerSide
+                ? "You ran out of time."
+                : "Your opponent ran out of time.";
+
+            $("status").textContent = message + " Game over.";
         }
     }
 ,
