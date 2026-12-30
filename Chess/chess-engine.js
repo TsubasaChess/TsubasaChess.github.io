@@ -35,7 +35,11 @@
             
               let bonus=0;
             
-              if (p.c==="p")bonus=(p.s==="w"?r:7-r)*cfg.pawnAdvance+center*cfg.pawnCenter;
+              if (p.c === "p")
+              {
+                  const advance = p.s === "w" ? r : 7 - r;
+                  bonus = advance * cfg.pawnAdvance + center * cfg.pawnCenter;
+              }
             
               else if (p.c==="n")bonus=center*cfg.knightCenter;
             
@@ -66,8 +70,15 @@
             
               else if (p.c==="k")
             {
-                const endgame=pos.b.filter(q=>q&&q.c!=="k"&&q.c!=="p").length<=cfg.endgamePieceCountMax;
-                bonus=endgame?center*cfg.kingEndgameCenter:center*cfg.kingMiddlegameCenter;
+                const remainingPieces = pos.b.filter(piece =>
+                    piece
+                    && piece.c !== "k"
+                    && piece.c !== "p"
+                ).length;
+                const endgame = remainingPieces <= cfg.endgamePieceCountMax;
+                bonus = endgame
+                    ? center * cfg.kingEndgameCenter
+                    : center * cfg.kingMiddlegameCenter;
             }
             
               white+=sign*(ChessCore.vals[p.c]+bonus);
@@ -77,7 +88,12 @@
          if (bishopPair.w>=2)white+=cfg.bishopPair;
         if (bishopPair.b>=2)white-=cfg.bishopPair;
         
-         if (pos.check(pos.turn))white+=pos.turn==="w"?-cfg.checkPenalty:cfg.checkPenalty;
+         if (pos.check(pos.turn))
+         {
+             white += pos.turn === "w"
+                 ? -cfg.checkPenalty
+                 : cfg.checkPenalty;
+         }
         
          return pos.turn==="w"?white:-white;
         
@@ -97,7 +113,11 @@
         :pos.b[m.to];
         
          let v=0;
-        if (target)v+=cfg.capturedPieceMultiplier*ChessCore.vals[target.c]-ChessCore.vals[mover.c];
+        if (target)
+        {
+            v += cfg.capturedPieceMultiplier * ChessCore.vals[target.c]
+                - ChessCore.vals[mover.c];
+        }
         
          if (m.promotion)v+=ChessCore.vals[m.promotion]+cfg.promotionBonus;
         
