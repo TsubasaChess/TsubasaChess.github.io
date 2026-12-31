@@ -41,7 +41,7 @@
     "🦍",
     "#f3b18a"]];
     
-    const characterDepths=[5,5,5,3,2,2,1,1];
+    const characterDepths=[5,4,3,3,2,2,1,1];
     const characterLevels=["Expert","Expert","Expert","Advanced","Intermediate","Intermediate","Beginner","Beginner"];
     const standardLevels=["Beginner","Intermediate","Advanced","Expert"];
     let standardLevel=3;
