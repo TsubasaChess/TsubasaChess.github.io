@@ -677,3 +677,48 @@ h1 {
         width:68%;
     }
 }
+
+
+/* Dwie kolumny w panelu Moves: zapis partii i statystyki wyszukiwania. */
+.moves-split {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:10px;
+    flex:1;
+    min-height:0;
+}
+.moves-split .moves {
+    min-width:0;
+    height:100%;
+    max-height:none;
+}
+.alpha-beta {
+    min-width:0;
+    min-height:0;
+    overflow:auto;
+    padding:10px;
+    border-radius:8px;
+    background:#172436;
+    color:var(--muted);
+    font:12px/1.65 ui-monospace,monospace;
+    white-space:pre-wrap;
+}
+.alpha-beta strong {
+    display:block;
+    margin-bottom:8px;
+    color:var(--gold);
+    font:700 14px Arial,sans-serif;
+}
+@media(max-width:700px) {
+    .moves-split {
+        grid-template-columns:1fr;
+        grid-template-rows:minmax(180px,1fr) minmax(150px,auto);
+    }
+    .moves-split .moves {
+        height:250px;
+        min-height:250px;
+    }
+    .alpha-beta {
+        min-height:150px;
+    }
+}
