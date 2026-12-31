@@ -86,15 +86,6 @@
                         </select>
                     </div>
 
-                    <div class="setting-row" id="difficultyRow">
-                        <label for="difficulty">Level</label>
-                        <select id="difficulty">
-                            <option value="0">Beginner</option>
-                            <option value="1">Intermediate</option>
-                            <option value="2">Advanced</option>
-                            <option value="3" selected>Expert</option>
-                        </select>
-                    </div>
 
                     <div class="setting-row">
                         <label for="playerSide">Play as</label>
@@ -114,7 +105,13 @@
 
                 <section class="panel moves-panel">
                     <h2>Moves</h2>
-                    <div class="moves" id="moves">Game started.</div>
+                    <div class="moves-split">
+                        <div class="moves" id="moves">Game started.</div>
+                        <div class="alpha-beta" id="alphaBeta">
+                            <strong>Alpha-Beta</strong>
+                            Oczekiwanie na ruch komputera.
+                        </div>
+                    </div>
                 </section>
             </aside>
         </div>
