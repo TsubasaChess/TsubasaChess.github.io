@@ -41,6 +41,12 @@
     "🦍",
     "#f3b18a"]];
     
+    const characterDepths=[5,5,5,3,2,2,1,1];
+    const characterLevels=["Expert","Expert","Expert","Advanced","Intermediate","Intermediate","Beginner","Beginner"];
+    const standardLevels=["Beginner","Intermediate","Advanced","Expert"];
+    let standardLevel=3;
+    let animeMode=false;
+
     function updateOpponent()
     {
         const o=opponents[opponentIndex];
@@ -75,9 +81,9 @@
         if (n)n.textContent=o[1];
         if (sub)
         {
-            sub.textContent = opponentIndex === 2
-                ? "Your opening style · first 7 moves"
-                : $("difficulty").selectedOptions[0].textContent;
+            sub.textContent=animeMode
+                ? characterLevels[opponentIndex]
+                : standardLevels[standardLevel];
         }
         updateClockDisplay();
     }
@@ -207,6 +213,7 @@
 ;
     
     let computerMoveCount=0,
+    lastSearchReport=null,
     dragState=null,
     suppressClickUntil=0;
     
@@ -465,6 +472,7 @@
             else moveRows.push((offset%2===0?number+". ":number+"... ")+moveList[i]);
         }
         $("moves").textContent=moveRows.join("\n")||"Game started.";
+        renderAlphaBeta();
         updateClockDisplay();
 
         if (!gameOver)
@@ -472,6 +480,43 @@
             checkGameEnd();
         }
     }
+    function renderAlphaBeta()
+    {
+        const panel=$("alphaBeta");
+        if (!panel)return;
+
+        panel.innerHTML="";
+        const heading=document.createElement("strong");
+        heading.textContent="Alpha-Beta";
+        panel.append(heading);
+
+        if (!lastSearchReport)
+        {
+            panel.append("Oczekiwanie na ruch komputera.");
+            return;
+        }
+
+        const report=lastSearchReport;
+        const rows=[
+            "Źródło ruchu: "+report.source,
+            "Głębokość: "+report.depth+" półruchów",
+            "Czas obliczeń: "+report.time+" ms",
+            "Odwiedzone węzły: "+report.nodes,
+            "Ocenione pozycje: "+report.evaluated,
+            "Sprawdzone ruchy: "+report.visitedMoves,
+            "Cięcia Alpha-Beta: "+report.cutoffs,
+            "Pominięte ruchy: "+report.prunedMoves,
+            "Ruch wybrany: "+report.move,
+            "Ruchy w książce: "+report.bookChoices
+        ];
+        for (const row of rows)
+        {
+            const line=document.createElement("div");
+            line.textContent=row;
+            panel.append(line);
+        }
+    }
+
     function click(i)
     {
         if (busy||g.turn!==playerSide)return;
@@ -714,6 +759,68 @@
         
     }
     
+    function moveUci(move)
+    {
+        return ChessCore.alg(move.from)
+            + ChessCore.alg(move.to)
+            + (move.promotion || "");
+    }
+
+    function chooseWeighted(choices)
+    {
+        const total=choices.reduce((sum,entry)=>sum+entry.count,0);
+        let pick=Math.random()*total;
+        return choices.find(entry=>(pick-=entry.count)<=0)||choices[0];
+    }
+
+    async function searchBestMove(moves,depth)
+    {
+        const started=Date.now();
+        ChessEngine.resetSearchNodes();
+
+        let chosen=moves[0];
+        let best=-Infinity;
+        let alpha=-Infinity;
+        let rootVisited=0;
+        const ordered=[...moves].sort((a,b)=>
+            ChessEngine.moveOrder(g,b)-ChessEngine.moveOrder(g,a));
+
+        for (const move of ordered)
+        {
+            if (clockStopped)break;
+
+            const child=new C(g.fen());
+            child.make(move);
+            const score=-await ChessEngine.search(
+                child,
+                depth-1,
+                -Infinity,
+                -alpha,
+                1
+            );
+            rootVisited++;
+
+            if (score>best)
+            {
+                best=score;
+                chosen=move;
+            }
+            if (score>alpha)alpha=score;
+            if (best>=ChessEngine.mateScore-2)break;
+        }
+
+        const stats=ChessEngine.getSearchStats();
+        stats.visitedMoves+=rootVisited;
+        stats.generatedMoves+=moves.length;
+
+        return {
+            chosen,
+            score:best,
+            stats,
+            time:Date.now()-started
+        };
+    }
+
     async function ai()
     {
         
@@ -721,99 +828,108 @@
         
          if (!openingBooks[g.turn])await openingBookReady;
         
-         const thinkStarted=Date.now();
-        
          const ms=g.moves();
-        
+
          if (!ms.length)
         {
             busy=false;
             draw();
             return;
         }
-        
+
+         const thinkStarted=Date.now();
+         const openingBook=openingBooks[g.turn];
+         const key=g.fen().split(" ").slice(0,2).join(" ");
+         const bookChoices=(openingBook?.positions?.[key]||[])
+            .filter(entry=>ms.some(move=>moveUci(move)===entry.uci));
+         const trustedChoices=bookChoices.filter(entry=>entry.count>=2);
          let chosen=null;
-        
-         const openingBook = openingBooks[g.turn];
-        
-         if (moveList.length<14&&openingBook)
+         let report=null;
+         const depth=animeMode
+            ? characterDepths[opponentIndex]
+            : [1,2,3,5][standardLevel];
+
+         if (trustedChoices.length)
         {
-            
-              // Dopasuj układ figur i stronę na ruchu; dane o roszadzie i biciu w przelocie
-              // mogą różnić się między parserami PGN a aktualną pozycją mimo tego samego układu.
-              const key=g.fen().split(" ").slice(0,
-            2).join(" ");
-            
-              const choices=(openingBook.positions?.[key]||[]).filter(entry=>
-                ms.some(move =>
-                    ChessCore.alg(move.from)
-                    + ChessCore.alg(move.to)
-                    + (move.promotion || "") === entry.uci
-                ));
-            
-              if (choices.length)
-            {
-                
-                   const total=choices.reduce((sum,
-                e)=>sum+e.count,
-                0);
-                
-                   let pick=Math.random()*total;
-                
-                   const entry=choices.find(e=>(pick-=e.count)<=0)||choices[0];
-                
-                    chosen = ms.find(move =>
-                        ChessCore.alg(move.from)
-                        + ChessCore.alg(move.to)
-                        + (move.promotion || "") === entry.uci
-                    ) || null;
-                
-            }
-            
+            const entry=chooseWeighted(trustedChoices);
+            chosen=ms.find(move=>moveUci(move)===entry.uci)||null;
+            report={
+                source:"Książka debiutowa (ruch zagrany co najmniej 2 razy)",
+                depth:0,time:0,nodes:0,evaluated:0,
+                visitedMoves:0,cutoffs:0,prunedMoves:0,
+                move:entry.uci,bookChoices:trustedChoices.length
+            };
         }
-        
-         if (!chosen)
+         else if (bookChoices.length)
         {
-            
-              const depth = [1, 2, 3, 5][+$("difficulty").value];
-            
-              ms.sort((a,
-            b)=>ChessEngine.moveOrder(g,
-            b)-ChessEngine.moveOrder(g,
-            a));
-            
-              let best=-Infinity,
-            alpha=-Infinity;
-            chosen=ms[0];
-            ChessEngine.resetSearchNodes();
-            
-              for (const m of ms)
+            const search=await searchBestMove(ms,depth);
+            if (clockStopped)return;
+
+            const acceptable=bookChoices.filter(entry=>
             {
-                
-                   if (clockStopped)return;
-                
-                   const child=new C(g.fen());
-                child.make(m);
-                
-                   const score=-await ChessEngine.search(child,
-                depth-1,
-                -Infinity,
-                -alpha,
-                1);
-                
-                   if (score>best)
-                {
-                    best=score;
-                    chosen=m;
-                }
-                
-                   if (score>alpha)alpha=score;
-                
-                   if (best>=ChessEngine.mateScore-2)break;
-                
+                const move=ms.find(candidate=>moveUci(candidate)===entry.uci);
+                if (!move)return false;
+                const child=new C(g.fen());
+                child.make(move);
+                const moveScore=-ChessEngine.evaluatePosition(child);
+                return search.score-moveScore<=100;
+            });
+
+            if (acceptable.length)
+            {
+                const entry=chooseWeighted(acceptable);
+                chosen=ms.find(move=>moveUci(move)===entry.uci)||null;
+                report={
+                    source:"Książka debiutowa (strata oceny do 100 cp)",
+                    depth,time:search.time,nodes:search.stats.nodes,
+                    evaluated:search.stats.evaluated,
+                    visitedMoves:search.stats.visitedMoves,
+                    cutoffs:search.stats.cutoffs,
+                    prunedMoves:Math.max(0,search.stats.generatedMoves-search.stats.visitedMoves),
+                    move:entry.uci,bookChoices:acceptable.length
+                };
             }
-            
+            else
+            {
+                chosen=search.chosen;
+                report={
+                    source:"Silnik Alpha-Beta (ruch z książki gorszy o ponad 100 cp)",
+                    depth,time:search.time,nodes:search.stats.nodes,
+                    evaluated:search.stats.evaluated,
+                    visitedMoves:search.stats.visitedMoves,
+                    cutoffs:search.stats.cutoffs,
+                    prunedMoves:Math.max(0,search.stats.generatedMoves-search.stats.visitedMoves),
+                    move:moveUci(chosen),bookChoices:bookChoices.length
+                };
+            }
         }
+         else
+        {
+            const search=await searchBestMove(ms,depth);
+            if (clockStopped)return;
+            chosen=search.chosen;
+            report={
+                source:"Silnik Alpha-Beta",
+                depth,time:search.time,nodes:search.stats.nodes,
+                evaluated:search.stats.evaluated,
+                visitedMoves:search.stats.visitedMoves,
+                cutoffs:search.stats.cutoffs,
+                prunedMoves:Math.max(0,search.stats.generatedMoves-search.stats.visitedMoves),
+                move:moveUci(chosen),bookChoices:0
+            };
+        }
+
+         if (!chosen)chosen=ms[0];
+         if (!report)
+        {
+            report={
+                source:"Ruch awaryjny",depth:0,time:0,nodes:0,evaluated:0,
+                visitedMoves:0,cutoffs:0,prunedMoves:0,
+                move:moveUci(chosen),bookChoices:0
+            };
+        }
+         report.time=Date.now()-thinkStarted;
+         lastSearchReport=report;
         
          if (clockStopped)return;
         
@@ -889,6 +1005,7 @@
         selected=null;
         busy=false;
         computerMoveCount=0;
+        lastSearchReport=null;
         clocks=
         {
             w:910000,
@@ -967,32 +1084,50 @@
         draw();
     }
 ;
-    function applyPlayerName()
+    function configureOpponentOptions()
     {
-        playerName = $("playerName").value.trim();
-        const animeMode = /anime/i.test(playerName);
+        const select=$("opponent");
+        select.innerHTML="";
 
-        $("opponentRow").hidden = !animeMode;
-        $("opponent").disabled = !animeMode;
-
-        if (!animeMode)
+        if (animeMode)
         {
-            opponentIndex = 2;
-            $("opponent").value = "2";
+            opponents.forEach((opponent,index)=>
+            {
+                const option=document.createElement("option");
+                option.value=String(index);
+                option.textContent=opponent[1];
+                select.append(option);
+            });
+            select.value=String(opponentIndex);
         }
         else
         {
-            opponentIndex = +$("opponent").value;
+            standardLevels.forEach((level,index)=>
+            {
+                const option=document.createElement("option");
+                option.value=String(index);
+                option.textContent=level;
+                select.append(option);
+            });
+            select.value=String(standardLevel);
+            opponentIndex=2;
         }
+    }
 
+    function applyPlayerName()
+    {
+        playerName=$("playerName").value.trim();
+        animeMode=/anime/i.test(playerName);
+        opponentIndex=2;
+        configureOpponentOptions();
         updateOpponent();
         $("new").click();
     }
 
-    $("confirmPlayerName").onclick = applyPlayerName;
-    $("playerName").addEventListener("keydown", event =>
+    $("confirmPlayerName").onclick=applyPlayerName;
+    $("playerName").addEventListener("keydown",event=>
     {
-        if (event.key === "Enter")
+        if (event.key==="Enter")
         {
             applyPlayerName();
         }
@@ -1000,18 +1135,24 @@
 
     $("opponent").onchange=()=>
     {
-        opponentIndex = /anime/i.test(playerName)
-            ? +$("opponent").value
-            : 2;
+        if (animeMode)
+        {
+            opponentIndex=+$("opponent").value;
+        }
+        else
+        {
+            standardLevel=+$("opponent").value;
+            opponentIndex=2;
+        }
         updateOpponent();
         $("new").click();
     };
 
-    $("difficulty").onchange = () =>
-    {
-        updateOpponent();
-        $("new").click();
-    };
+    $("opponentRow").hidden=false;
+    $("opponent").disabled=false;
+    configureOpponentOptions();
+    opponentIndex=2;
+
     $("playerSide").onchange=()=>
     {
         playerSide=$("playerSide").value;
@@ -1025,6 +1166,7 @@
     opponentIndex = 2;
 
     updateOpponent();
+    renderAlphaBeta();
     draw();
     if ([0,
     3].includes(opponentIndex))setTimeout(speakCharacterLine,
