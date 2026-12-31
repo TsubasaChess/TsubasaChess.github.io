@@ -811,6 +811,49 @@
         return choices.find(entry=>(pick-=entry.count)<=0)||choices[0];
     }
 
+    // Sprawdza, czy po danym ruchu przeciwnik ma natychmiastowego mata.
+    function allowsMateInOne(position)
+    {
+        const replies=position.moves();
+
+        for (const reply of replies)
+        {
+            const afterReply=position.clone();
+            afterReply.make(reply);
+
+            if (!afterReply.check(afterReply.turn))
+            {
+                continue;
+            }
+
+            if (afterReply.moves().length===0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Odrzuca ruchy, które pozwalają przeciwnikowi zamatować w jednym ruchu.
+    function filterMovesAgainstMate(moves)
+    {
+        const safe=[];
+
+        for (const move of moves)
+        {
+            const child=g.clone();
+            child.make(move);
+
+            if (!allowsMateInOne(child))
+            {
+                safe.push(move);
+            }
+        }
+
+        return safe.length ? safe : moves;
+    }
+
     async function searchBestMove(moves,maxDepth,timeLimit=9000,exactRootScores=false)
     {
         const started=Date.now();
@@ -963,10 +1006,14 @@
             return;
         }
 
+         // Najpierw zabezpieczamy króla przed matem w jednym ruchu.
+         const candidateMoves=filterMovesAgainstMate(ms);
+         const mateThreatDetected=candidateMoves.length<ms.length;
+
          const openingBook=openingBooks[g.turn];
          const key=g.fen().split(" ").slice(0,2).join(" ");
          const bookChoices=(openingBook?.positions?.[key]||[])
-            .filter(entry=>ms.some(move=>moveUci(move)===entry.uci));
+            .filter(entry=>candidateMoves.some(move=>moveUci(move)===entry.uci));
          const trustedChoices=bookChoices.filter(entry=>entry.count>=2);
          let chosen=null;
          let report=null;
@@ -987,7 +1034,7 @@
         }
          else if (bookChoices.length)
         {
-            const search=await searchBestMove(ms,depth,9000,bookChoices.length>0);
+            const search=await searchBestMove(candidateMoves,depth,9000,bookChoices.length>0);
             if (clockStopped)return;
 
             const acceptable=bookChoices.filter(entry=>
@@ -1029,7 +1076,7 @@
         }
          else
         {
-            const search=await searchBestMove(ms,depth);
+            const search=await searchBestMove(candidateMoves,depth);
             if (clockStopped)return;
             chosen=search.chosen;
             report={
