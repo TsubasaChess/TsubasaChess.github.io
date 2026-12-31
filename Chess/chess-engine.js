@@ -142,64 +142,67 @@
         maxPly:0
     };
 
+    const SEARCH_TIMEOUT = Object.freeze({});
+
     async function search(pos,
     depth,
     alpha,
     beta,
-    ply)
+    ply,
+    deadline=Infinity)
     {
-        
+         if (Date.now()>=deadline)throw SEARCH_TIMEOUT;
          searchNodes++;
          searchStats.nodes++;
          searchStats.maxPly=Math.max(searchStats.maxPly,ply);
-         if (searchNodes%160===0)await new Promise(resolve=>setTimeout(resolve,0));
+
+         if (searchNodes%160===0)
+         {
+             await new Promise(resolve=>setTimeout(resolve,0));
+             if (Date.now()>=deadline)throw SEARCH_TIMEOUT;
+         }
 
          const moves=pos.moves();
          searchStats.generatedMoves+=moves.length;
-        
          if (!moves.length)return pos.check(pos.turn)?-MATE_SCORE+ply:0;
-        
+
          if (depth<=0)
-        {
-            searchStats.evaluated++;
-            return evaluatePosition(pos);
-        }
-        
-         moves.sort((a,
-        b)=>moveOrder(pos,
-        b)-moveOrder(pos,
-        a));
-        
+         {
+             searchStats.evaluated++;
+             return evaluatePosition(pos);
+         }
+
+         moves.sort((a,b)=>moveOrder(pos,b)-moveOrder(pos,a));
          let best=-Infinity;
-        
+
          for (const m of moves)
-        {
-              searchStats.visitedMoves++;
-              const child=new ChessCore.Chess(pos.fen());
-            child.make(m);
-            
-              const score=-await search(child,
-            depth-1,
-            -beta,
-            -alpha,
-            ply+1);
-            
-              if (score>best)best=score;
-            
-              if (score>alpha)alpha=score;
-            
-              if (alpha>=beta)
-            {
-                searchStats.cutoffs++;
-                break;
-            }
-            
-        }
-        
+         {
+             if (Date.now()>=deadline)throw SEARCH_TIMEOUT;
+             searchStats.visitedMoves++;
+             const child=new ChessCore.Chess(pos.fen());
+             child.make(m);
+
+             const score=-await search(
+                 child,
+                 depth-1,
+                 -beta,
+                 -alpha,
+                 ply+1,
+                 deadline
+             );
+
+             if (score>best)best=score;
+             if (score>alpha)alpha=score;
+             if (alpha>=beta)
+             {
+                 searchStats.cutoffs++;
+                 break;
+             }
+         }
+
          return best;
-        
     }
-    
+
     g.ChessEngine =
     {
         
@@ -208,6 +211,8 @@
             moveOrder,
         
             search,
+        
+            searchTimeout: SEARCH_TIMEOUT,
         
             mateScore: MATE_SCORE,
         
