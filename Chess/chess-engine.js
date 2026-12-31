@@ -17,7 +17,12 @@
             w:0,
             b:0
         };
-        const remainingPieces=pos.b.filter(piece=>piece&&piece.c!=="k"&&piece.c!=="p").length;
+        let remainingPieces=0;
+        for (let i=0;i<64;i++)
+        {
+            const piece=pos.b[i];
+            if (piece&&piece.c!=="k"&&piece.c!=="p")remainingPieces++;
+        }
         const endgame=remainingPieces<=cfg.endgamePieceCountMax;
         
          for (let i=0;
@@ -168,12 +173,17 @@
              return evaluatePosition(pos);
          }
 
-         moves.sort((a,b)=>moveOrder(pos,b)-moveOrder(pos,a));
+         const orderedMoves=moves.map(move=>
+         ({
+             move,
+             score:moveOrder(pos,move)
+         }));
+         orderedMoves.sort((a,b)=>b.score-a.score);
          let best=-Infinity;
 
-         for (let moveIndex=0;moveIndex<moves.length;moveIndex++)
+         for (let moveIndex=0;moveIndex<orderedMoves.length;moveIndex++)
          {
-             const m=moves[moveIndex];
+             const m=orderedMoves[moveIndex].move;
              if (Date.now()>=deadline)throw SEARCH_TIMEOUT;
              searchStats.visitedMoves++;
              const child=pos.clone();
@@ -193,7 +203,7 @@
              if (alpha>=beta)
              {
                  searchStats.cutoffs++;
-                 searchStats.prunedMoves+=moves.length-moveIndex-1;
+                 searchStats.prunedMoves+=orderedMoves.length-moveIndex-1;
                  break;
              }
          }
