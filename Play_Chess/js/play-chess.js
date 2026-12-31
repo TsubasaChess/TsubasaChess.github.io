@@ -828,7 +828,8 @@
          if (clockStopped)return;
         
          if (!openingBooks[g.turn])await openingBookReady;
-        
+
+         const thinkStarted=Date.now();
          const ms=g.moves();
 
          if (!ms.length)
@@ -927,8 +928,12 @@
                 move:moveUci(chosen),bookChoices:0
             };
         }
+         if (report.time===0)
+        {
+            report.time=Date.now()-thinkStarted;
+        }
          lastSearchReport=report;
-        
+
          if (clockStopped)return;
         
          if (opponentIndex===1)
