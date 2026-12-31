@@ -41,7 +41,8 @@
     "🦍",
     "#f3b18a"]];
     
-    const characterDepths=[5,4,3,3,2,2,1,1];
+    // Limity głębokości zachowują różnice siły postaci.
+    const characterDepths=[18,14,10,8,5,4,2,1];
     const characterLevels=["Expert","Expert","Expert","Advanced","Intermediate","Intermediate","Beginner","Beginner"];
     const standardLevels=["Beginner","Intermediate","Advanced","Expert"];
     let standardLevel=3;
@@ -512,7 +513,7 @@
         const rows=[
             "Źródło ruchu: "+report.source,
             "Głębokość: "+report.depth+" półruchów",
-            "Czas obliczeń: "+report.time+" ms",
+            "Czas całkowity: "+report.time+" ms",
             "Odwiedzone węzły: "+report.nodes,
             "Ocenione pozycje: "+report.evaluated,
             "Sprawdzone ruchy: "+report.visitedMoves,
@@ -522,10 +523,33 @@
             "Ruchy w książce: "+report.bookChoices,
             "Ocena pozycji: "+(report.positionEvaluation||"—")+" (białe + / czarne −)"
         ];
+
         for (const row of rows)
         {
             const line=document.createElement("div");
             line.textContent=row;
+            panel.append(line);
+        }
+
+        if (report.depthTimes?.length)
+        {
+            const subheading=document.createElement("strong");
+            subheading.textContent="Czas poszczególnych głębokości";
+            subheading.style.marginTop="10px";
+            panel.append(subheading);
+
+            for (const item of report.depthTimes)
+            {
+                const line=document.createElement("div");
+                line.textContent="Głębokość "+item.depth+": "+item.time+" ms";
+                panel.append(line);
+            }
+        }
+
+        if (report.interrupted)
+        {
+            const line=document.createElement("div");
+            line.textContent="Zatrzymano po limicie czasu; użyto ostatniego ukończonego wyniku.";
             panel.append(line);
         }
     }
@@ -786,52 +810,120 @@
         return choices.find(entry=>(pick-=entry.count)<=0)||choices[0];
     }
 
-    async function searchBestMove(moves,depth)
+    async function searchBestMove(moves,maxDepth,timeLimit=9000)
     {
         const started=Date.now();
-        ChessEngine.resetSearchNodes();
-
-        let chosen=moves[0];
-        let best=-Infinity;
-        let rootVisited=0;
-        const scores={};
+        const deadline=started+timeLimit;
         const ordered=[...moves].sort((a,b)=>
             ChessEngine.moveOrder(g,b)-ChessEngine.moveOrder(g,a));
 
-        for (const move of ordered)
+        let completed=null;
+        const depthTimes=[];
+        let interrupted=false;
+
+        for (let depth=1;depth<=maxDepth;depth++)
         {
-            if (clockStopped)break;
-
-            const child=new C(g.fen());
-            child.make(move);
-            const score=-await ChessEngine.search(
-                child,
-                depth-1,
-                -Infinity,
-                Infinity,
-                1
-            );
-            rootVisited++;
-            scores[moveUci(move)]=score;
-
-            if (score>best)
+            if (clockStopped||Date.now()>=deadline)
             {
-                best=score;
-                chosen=move;
+                interrupted=true;
+                break;
             }
-            if (best>=ChessEngine.mateScore-2)break;
+
+            ChessEngine.resetSearchNodes();
+            let chosen=moves[0];
+            let best=-Infinity;
+            let rootVisited=0;
+            const scores={};
+            let iterationComplete=true;
+            const iterationStarted=Date.now();
+
+            try
+            {
+                for (const move of ordered)
+                {
+                    if (clockStopped||Date.now()>=deadline)
+                    {
+                        iterationComplete=false;
+                        break;
+                    }
+
+                    const child=new C(g.fen());
+                    child.make(move);
+                    const score=-await ChessEngine.search(
+                        child,
+                        depth-1,
+                        -Infinity,
+                        Infinity,
+                        1,
+                        deadline
+                    );
+
+                    rootVisited++;
+                    scores[moveUci(move)]=score;
+
+                    if (score>best)
+                    {
+                        best=score;
+                        chosen=move;
+                    }
+                    if (best>=ChessEngine.mateScore-2)break;
+                }
+            }
+            catch (error)
+            {
+                if (error!==ChessEngine.searchTimeout)throw error;
+                iterationComplete=false;
+            }
+
+            const foundForcedMate=best>=ChessEngine.mateScore-2;
+            if (!iterationComplete||(!foundForcedMate&&rootVisited!==ordered.length))
+            {
+                interrupted=true;
+                break;
+            }
+
+            const stats=ChessEngine.getSearchStats();
+            stats.visitedMoves+=rootVisited;
+            stats.generatedMoves+=moves.length;
+            depthTimes.push({depth,time:Date.now()-iterationStarted});
+
+            completed={
+                chosen,
+                score:best,
+                scores,
+                stats,
+                depth,
+                time:Date.now()-started
+            };
+
+            if (foundForcedMate)break;
         }
 
-        const stats=ChessEngine.getSearchStats();
-        stats.visitedMoves+=rootVisited;
-        stats.generatedMoves+=moves.length;
+        if (!completed)
+        {
+            completed={
+                chosen:moves[0],
+                score:-Infinity,
+                scores:{},
+                stats:
+                {
+                    nodes:0,
+                    evaluated:0,
+                    generatedMoves:0,
+                    visitedMoves:0,
+                    cutoffs:0,
+                    maxPly:0
+                },
+                depth:0,
+                time:Date.now()-started
+            };
+        }
 
         return {
-            chosen,
-            score:best,
-            scores,
-            stats,
-            time:Date.now()-started
+            ...completed,
+            time:Date.now()-started,
+            depthTimes,
+            interrupted
         };
     }
 
@@ -861,7 +953,7 @@
          let report=null;
          const depth=animeMode
             ? characterDepths[opponentIndex]
-            : [1,2,3,5][standardLevel];
+            : [1,2,3,18][standardLevel];
 
          if (trustedChoices.length)
         {
@@ -894,7 +986,7 @@
                 chosen=ms.find(move=>moveUci(move)===entry.uci)||null;
                 report={
                     source:"Książka debiutowa (strata oceny do 100 cp)",
-                    depth,time:search.time,nodes:search.stats.nodes,
+                    depth:search.depth,time:search.time,depthTimes:search.depthTimes,interrupted:search.interrupted,nodes:search.stats.nodes,
                     evaluated:search.stats.evaluated,
                     visitedMoves:search.stats.visitedMoves,
                     cutoffs:search.stats.cutoffs,
@@ -907,7 +999,7 @@
                 chosen=search.chosen;
                 report={
                     source:"Silnik Alpha-Beta (ruch z książki gorszy o ponad 100 cp)",
-                    depth,time:search.time,nodes:search.stats.nodes,
+                    depth:search.depth,time:search.time,depthTimes:search.depthTimes,interrupted:search.interrupted,nodes:search.stats.nodes,
                     evaluated:search.stats.evaluated,
                     visitedMoves:search.stats.visitedMoves,
                     cutoffs:search.stats.cutoffs,
@@ -923,7 +1015,7 @@
             chosen=search.chosen;
             report={
                 source:"Silnik Alpha-Beta",
-                depth,time:search.time,nodes:search.stats.nodes,
+                depth:search.depth,time:search.time,depthTimes:search.depthTimes,interrupted:search.interrupted,nodes:search.stats.nodes,
                 evaluated:search.stats.evaluated,
                 visitedMoves:search.stats.visitedMoves,
                 cutoffs:search.stats.cutoffs,
