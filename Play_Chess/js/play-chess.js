@@ -117,6 +117,9 @@
     ).catch (() => null);
     let g=new C(),
     hist=[],
+    positionHistory=[],
+    gameOver="",
+    playerName="",
     selected=null,
     lastMove=null,
     flipped=false,
@@ -134,6 +137,8 @@
     moveStartTurn="w",
     playerSide="w",
     opponentIndex=0;
+    positionHistory = [g.fen()];
+
     function piecePath(p)
     {
         return "../Chess/pieces/cburnett/"+p.s+p.c.toUpperCase()+".svg";
@@ -265,6 +270,128 @@
         )[Math.floor(m.to/8)+1];
         return names[piece]+", "+sq;
     }
+    function positionKey()
+    {
+        const fields = g.fen().split(" ");
+        const ep = g.moves().some(move => move.ep) ? fields[3] : "-";
+        return fields.slice(0, 3).join(" ") + " " + ep;
+    }
+
+    function isDeadPosition()
+    {
+        const pieces = g.b.filter(piece => piece && piece.c !== "k");
+
+        if (pieces.length === 0)
+        {
+            return true;
+        }
+
+        if (pieces.length === 1)
+        {
+            return pieces[0].c === "b" || pieces[0].c === "n";
+        }
+
+        if (pieces.every(piece => piece.c === "b"))
+        {
+            const colors = g.b
+                .map((piece, index) => piece && piece.c === "b"
+                    ? (Math.floor(index / 8) + index % 8) % 2
+                    : null)
+                .filter(color => color !== null);
+
+            return new Set(colors).size === 1;
+        }
+
+        return false;
+    }
+
+    function finishGame(message, result)
+    {
+        if (gameOver)
+        {
+            return;
+        }
+
+        gameOver = message;
+        clockStopped = true;
+        busy = true;
+        selected = null;
+        $("status").textContent = message;
+
+        const shade = document.createElement("div");
+        shade.className = "promotion-shade game-over-shade";
+
+        const dialog = document.createElement("div");
+        dialog.className = "promotion-dialog game-over-dialog";
+
+        const heading = document.createElement("h2");
+        heading.textContent = message;
+        dialog.append(heading);
+
+        const score = document.createElement("p");
+        score.className = "game-result";
+        score.textContent = "Result: " + result;
+        dialog.append(score);
+
+        const button = document.createElement("button");
+        button.className = "primary";
+        button.textContent = "New Game";
+        button.onclick = () =>
+        {
+            shade.remove();
+            $("new").click();
+        };
+        dialog.append(button);
+
+        shade.append(dialog);
+        document.body.append(shade);
+    }
+
+    function checkGameEnd()
+    {
+        const moves = g.moves();
+        const fields = g.fen().split(" ");
+        const halfMoves = Number(fields[4] || 0);
+        const currentKey = positionKey();
+        const repetitions = positionHistory.filter(key => key === currentKey).length;
+
+        if (moves.length === 0)
+        {
+            if (g.check())
+            {
+                const playerMated = g.turn === playerSide;
+                const result = g.turn === "w" ? "0-1" : "1-0";
+                finishGame(playerMated ? "You are checkmated." : "Checkmate! You win.", result);
+            }
+            else
+            {
+                finishGame("Draw by stalemate.", "½-½");
+            }
+
+            return true;
+        }
+
+        if (isDeadPosition())
+        {
+            finishGame("Draw by dead position.", "½-½");
+            return true;
+        }
+
+        if (halfMoves >= 100)
+        {
+            finishGame("Draw by the 50-move rule.", "½-½");
+            return true;
+        }
+
+        if (repetitions >= 3)
+        {
+            finishGame("Draw by threefold repetition.", "½-½");
+            return true;
+        }
+
+        return false;
+    }
+
     function draw()
     {
         let b=$("board");
@@ -306,13 +433,9 @@
 ;
             b.append(btn);
         }
-        let over=!moves.length;
-        if (over)clockStopped=true;
-        if (over)
+        if (gameOver)
         {
-            $("status").textContent = g.check()
-                ? "Checkmate."
-                : "Draw — no legal moves.";
+            $("status").textContent = gameOver;
         }
         else if (busy)
         {
@@ -345,6 +468,11 @@
         }
         $("moves").textContent=moveRows.join("\n")||"Game started.";
         updateClockDisplay();
+
+        if (!gameOver)
+        {
+            checkGameEnd();
+        }
     }
     function click(i)
     {
@@ -380,6 +508,7 @@
                 ...clocks
             }
 ,
+            positions: [...positionHistory],
             lastMove:lastMove?
             {
                 ...lastMove
@@ -396,6 +525,7 @@
 ;
         g.make(m);
         moveList.push(san);
+        positionHistory.push(positionKey());
         selected=null;
         draw();
         if (g.turn!==playerSide&&g.moves().length)
@@ -647,14 +777,7 @@
          if (!chosen)
         {
             
-              const depth=[5,
-            4,
-            3,
-            3,
-            2,
-            2,
-            1,
-            1][opponentIndex];
+              const depth = [1, 2, 3, 5][+$("difficulty").value];
             
               ms.sort((a,
             b)=>ChessEngine.moveOrder(g,
@@ -718,6 +841,7 @@
                 ...clocks
             }
 ,
+            positions: [...positionHistory],
             lastMove:lastMove?
             {
                 ...lastMove
@@ -741,6 +865,7 @@
 ;
         g.make(chosen);
         moveList.push(san);
+        positionHistory.push(positionKey());
         busy=false;
         draw();
         
@@ -754,8 +879,11 @@
     }
     $("new").onclick=()=>
     {
+        document.querySelectorAll(".game-over-shade").forEach(dialog => dialog.remove());
         g=new C();
         hist=[];
+        positionHistory=[g.fen()];
+        gameOver="";
         moveList=[];
         lastMove=null;
         moveStartNumber=1;
@@ -785,7 +913,7 @@
 ;
     $("undo").onclick=()=>
     {
-        if (busy)return;
+        if (busy || gameOver)return;
         if (hist.length>=2)
         {
             let target=hist[hist.length-2];
@@ -805,8 +933,11 @@
             {
                 w:910000,
                 b:910000
-            }
-;
+            };
+            positionHistory=target.positions
+                ? [...target.positions]
+                : [g.fen()];
+            gameOver="";
         }
         else if (hist.length)
         {
@@ -826,8 +957,11 @@
             {
                 w:910000,
                 b:910000
-            }
-;
+            };
+            positionHistory=target.positions
+                ? [...target.positions]
+                : [g.fen()];
+            gameOver="";
         }
         clockLast=Date.now();
         clockStopped=false;
@@ -835,13 +969,50 @@
         draw();
     }
 ;
+    function applyPlayerName()
+    {
+        playerName = $("playerName").value.trim();
+        const animeMode = /anime/i.test(playerName);
+
+        $("opponentRow").hidden = !animeMode;
+        $("opponent").disabled = !animeMode;
+
+        if (!animeMode)
+        {
+            opponentIndex = 2;
+            $("opponent").value = "2";
+        }
+        else
+        {
+            opponentIndex = +$("opponent").value;
+        }
+
+        updateOpponent();
+        $("new").click();
+    }
+
+    $("confirmPlayerName").onclick = applyPlayerName;
+    $("playerName").addEventListener("keydown", event =>
+    {
+        if (event.key === "Enter")
+        {
+            applyPlayerName();
+        }
+    });
+
     $("opponent").onchange=()=>
     {
-        opponentIndex=+$("opponent").value;
+        opponentIndex = /anime/i.test(playerName)
+            ? +$("opponent").value
+            : 2;
         updateOpponent();
-        if (busy)draw();
-    }
-;
+        $("new").click();
+    };
+
+    $("difficulty").onchange = () =>
+    {
+        $("new").click();
+    };
     $("playerSide").onchange=()=>
     {
         playerSide=$("playerSide").value;
@@ -849,6 +1020,11 @@
         $("new").click();
     }
 ;
+    $("opponentRow").hidden = true;
+    $("opponent").disabled = true;
+    $("opponent").value = "2";
+    opponentIndex = 2;
+
     updateOpponent();
     draw();
     if ([0,
@@ -893,11 +1069,17 @@
             clockStopped=true;
             busy=true;
             updateClockDisplay();
-            const message = side === playerSide
-                ? "You ran out of time."
-                : "Your opponent ran out of time.";
+            const playerLost = side === playerSide;
+            const result = isDeadPosition()
+                ? "½-½"
+                : side === "w" ? "0-1" : "1-0";
 
-            $("status").textContent = message + " Game over.";
+            finishGame(
+                isDeadPosition()
+                    ? "Draw on time — opponent cannot checkmate."
+                    : playerLost ? "You lose on time." : "Your opponent loses on time.",
+                result
+            );
             return false;
         }
         clocks[side]+=10000;
@@ -921,11 +1103,16 @@
         {
             clockStopped=true;
             busy=true;
-            const message = side === playerSide
-                ? "You ran out of time."
-                : "Your opponent ran out of time.";
+            const result = isDeadPosition()
+                ? "½-½"
+                : side === "w" ? "0-1" : "1-0";
 
-            $("status").textContent = message + " Game over.";
+            finishGame(
+                isDeadPosition()
+                    ? "Draw on time — opponent cannot checkmate."
+                    : side === playerSide ? "You lose on time." : "Your opponent loses on time.",
+                result
+            );
         }
     }
 ,
