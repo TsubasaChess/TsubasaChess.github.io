@@ -64,7 +64,15 @@
                         </div>
                     </div>
 
-                    <div class="setting-row">
+                    <div class="setting-row player-name-row">
+                        <label for="playerName">Your Name</label>
+                        <div class="player-name-controls">
+                            <input id="playerName" type="text" maxlength="32" autocomplete="nickname" placeholder="Enter your name">
+                            <button id="confirmPlayerName" type="button">Confirm</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-row" id="opponentRow">
                         <label for="opponent">Opponent</label>
                         <select id="opponent">
                             <option value="0">Frieren</option>
@@ -75,6 +83,16 @@
                             <option value="5">Red Panda</option>
                             <option value="6">Giant Panda</option>
                             <option value="7">Gorilla</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-row" id="difficultyRow">
+                        <label for="difficulty">Level</label>
+                        <select id="difficulty">
+                            <option value="0">Beginner</option>
+                            <option value="1">Intermediate</option>
+                            <option value="2">Advanced</option>
+                            <option value="3" selected>Expert</option>
                         </select>
                     </div>
 
