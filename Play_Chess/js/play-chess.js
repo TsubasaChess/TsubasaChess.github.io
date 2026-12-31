@@ -525,6 +525,11 @@
             "Ocena pozycji: "+(report.positionEvaluation||"—")+" (białe + / czarne −)"
         ];
 
+        if (report.mateThreatAvoided)
+        {
+            rows.push("Ochrona króla: odrzucono ruchy pozwalające na mata w jednym.");
+        }
+
         for (const row of rows)
         {
             const line=document.createElement("div");
@@ -1099,6 +1104,11 @@
                 move:moveUci(chosen),bookChoices:0
             };
         }
+         if (mateThreatDetected)
+        {
+            report.mateThreatAvoided=true;
+        }
+
          if (report.time===0)
         {
             report.time=Date.now()-thinkStarted;
