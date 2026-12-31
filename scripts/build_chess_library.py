@@ -84,10 +84,10 @@ def serialize_book(book):
     """Przygotowuje pozycje i ruchy do zapisu w książce debiutowej."""
     return {
         fen: [
-            {"uci": move, "count": count}
-            for move, count in sorted(
+            {"uci": move, "count": len(games)}
+            for move, games in sorted(
                 moves.items(),
-                key=lambda item: (-item[1], item[0])
+                key=lambda item: (-len(item[1]), item[0])
             )
         ]
         for fen, moves in book.items()
@@ -100,8 +100,8 @@ def main():
     records = []
     seen_games = set()
 
-    white_book = defaultdict(Counter)
-    black_book = defaultdict(Counter)
+    white_book = defaultdict(lambda: defaultdict(set))
+    black_book = defaultdict(lambda: defaultdict(set))
 
     source_counts = Counter()
     user_games_white = 0
@@ -208,7 +208,24 @@ def main():
                         continue
 
                     fen_key = " ".join(position.split()[:2])
-                    target_book[fen_key][move] += 1
+                    target_book[fen_key][move].add(game_key)
+
+    # Po 10. pełnym ruchu pomijamy pozycje występujące tylko w jednej partii.
+    # Zliczamy różne partie, a nie powtórzenia tej samej pozycji w jednej partii.
+    for target_book in (white_book, black_book):
+        for fen_key in list(target_book):
+            fullmove = int(fen_key.split()[5])
+
+            if fullmove < 11:
+                continue
+
+            distinct_games = set()
+
+            for games in target_book[fen_key].values():
+                distinct_games.update(games)
+
+            if len(distinct_games) < 2:
+                del target_book[fen_key]
 
     save_json(
         os.path.join(OUT_DIR, "games-index.json"),
