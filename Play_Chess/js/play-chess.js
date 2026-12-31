@@ -92,33 +92,45 @@
     C=ChessCore.Chess;
     let openingBooks =
     {
-         w: null,
-         b: null
-    }
-;
-    
-    const openingBookReady = Promise.all([
-        fetch("../chess-library/opening-book-white.json",
+        w:null,
+        b:null
+    };
+
+    let openingBookPromises =
     {
-         cache: "no-store"
-    }
-    ).then(response => response.ok ? response.json() : null),
-    
-        fetch("../chess-library/opening-book-black.json",
+        w:null,
+        b:null
+    };
+
+    function loadOpeningBook(color)
     {
-         cache: "no-store"
+        if (openingBooks[color])
+        {
+            return Promise.resolve(openingBooks[color]);
+        }
+
+        if (!openingBookPromises[color])
+        {
+            const file=color==="w"
+                ? "opening-book-white.json"
+                : "opening-book-black.json";
+
+            openingBookPromises[color]=fetch("../chess-library/"+file,
+            {
+                cache:"no-cache"
+            })
+                .then(response=>response.ok?response.json():null)
+                .then(book=>
+                {
+                    openingBooks[color]=book;
+                    return book;
+                })
+                .catch(() => null);
+        }
+
+        return openingBookPromises[color];
     }
-    ).then(response => response.ok ? response.json() : null)
-    ]).then(([whiteBook,
-     blackBook]) =>
-    {
-        
-            openingBooks.w = whiteBook;
-        
-            openingBooks.b = blackBook;
-        
-    }
-    ).catch (() => null);
+
     let g=new C(),
     hist=[],
     positionHistory=[],
@@ -827,7 +839,7 @@
         
          if (clockStopped)return;
         
-         if (!openingBooks[g.turn])await openingBookReady;
+         await loadOpeningBook(g.turn);
 
          const thinkStarted=Date.now();
          const ms=g.moves();
