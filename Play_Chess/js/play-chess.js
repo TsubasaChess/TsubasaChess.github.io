@@ -780,8 +780,8 @@
 
         let chosen=moves[0];
         let best=-Infinity;
-        let alpha=-Infinity;
         let rootVisited=0;
+        const scores={};
         const ordered=[...moves].sort((a,b)=>
             ChessEngine.moveOrder(g,b)-ChessEngine.moveOrder(g,a));
 
@@ -795,17 +795,17 @@
                 child,
                 depth-1,
                 -Infinity,
-                -alpha,
+                Infinity,
                 1
             );
             rootVisited++;
+            scores[moveUci(move)]=score;
 
             if (score>best)
             {
                 best=score;
                 chosen=move;
             }
-            if (score>alpha)alpha=score;
             if (best>=ChessEngine.mateScore-2)break;
         }
 
@@ -816,6 +816,7 @@
         return {
             chosen,
             score:best,
+            scores,
             stats,
             time:Date.now()-started
         };
@@ -837,7 +838,6 @@
             return;
         }
 
-         const thinkStarted=Date.now();
          const openingBook=openingBooks[g.turn];
          const key=g.fen().split(" ").slice(0,2).join(" ");
          const bookChoices=(openingBook?.positions?.[key]||[])
@@ -869,10 +869,9 @@
             {
                 const move=ms.find(candidate=>moveUci(candidate)===entry.uci);
                 if (!move)return false;
-                const child=new C(g.fen());
-                child.make(move);
-                const moveScore=-ChessEngine.evaluatePosition(child);
-                return search.score-moveScore<=100;
+                const moveScore=search.scores[entry.uci];
+                return Number.isFinite(moveScore)
+                    && search.score-moveScore<=100;
             });
 
             if (acceptable.length)
@@ -928,7 +927,6 @@
                 move:moveUci(chosen),bookChoices:0
             };
         }
-         report.time=Date.now()-thinkStarted;
          lastSearchReport=report;
         
          if (clockStopped)return;
