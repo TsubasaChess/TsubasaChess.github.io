@@ -353,11 +353,12 @@
 
         const button = document.createElement("button");
         button.className = "primary";
-        button.textContent = "New Game";
+        button.textContent = "OK";
         button.onclick = () =>
         {
+            // Zamknięcie komunikatu nie resetuje zakończonej partii.
             shade.remove();
-            $("new").click();
+            draw();
         };
         dialog.append(button);
 
