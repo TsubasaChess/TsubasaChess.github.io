@@ -863,6 +863,37 @@
     {
         const started=Date.now();
         const deadline=started+timeLimit;
+
+        // Przy jednym legalnym ruchu nie ma czego porównywać ani przeszukiwać.
+        if (moves.length===1)
+        {
+            const child=g.clone();
+            child.make(moves[0]);
+
+            return {
+                chosen:moves[0],
+                score:-ChessEngine.evaluatePosition(child),
+                scores:
+                {
+                    [moveUci(moves[0])]:-ChessEngine.evaluatePosition(child)
+                },
+                stats:
+                {
+                    nodes:0,
+                    evaluated:1,
+                    generatedMoves:0,
+                    visitedMoves:0,
+                    cutoffs:0,
+                    maxPly:0,
+                    prunedMoves:0
+                },
+                depth:0,
+                time:Date.now()-started,
+                depthTimes:[],
+                interrupted:false
+            };
+        }
+
         let completed=null;
         const depthTimes=[];
         let interrupted=false;
@@ -1012,7 +1043,8 @@
         }
 
          // Najpierw zabezpieczamy króla przed matem w jednym ruchu.
-         const candidateMoves=filterMovesAgainstMate(ms);
+         // Przy wymuszonym ruchu filtr nie ma alternatyw do odrzucenia.
+         const candidateMoves=ms.length===1?ms:filterMovesAgainstMate(ms);
          const mateThreatDetected=candidateMoves.length<ms.length;
 
          const openingBook=openingBooks[g.turn];
