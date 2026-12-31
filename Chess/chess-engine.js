@@ -132,7 +132,16 @@
     }
     
     let searchNodes=0;
-    
+    let searchStats =
+    {
+        nodes:0,
+        evaluated:0,
+        generatedMoves:0,
+        visitedMoves:0,
+        cutoffs:0,
+        maxPly:0
+    };
+
     async function search(pos,
     depth,
     alpha,
@@ -140,14 +149,21 @@
     ply)
     {
         
-         if (++searchNodes%160===0)await new Promise(resolve=>setTimeout(resolve,
-        0));
-        
+         searchNodes++;
+         searchStats.nodes++;
+         searchStats.maxPly=Math.max(searchStats.maxPly,ply);
+         if (searchNodes%160===0)await new Promise(resolve=>setTimeout(resolve,0));
+
          const moves=pos.moves();
+         searchStats.generatedMoves+=moves.length;
         
          if (!moves.length)return pos.check(pos.turn)?-MATE_SCORE+ply:0;
         
-         if (depth<=0)return evaluatePosition(pos);
+         if (depth<=0)
+        {
+            searchStats.evaluated++;
+            return evaluatePosition(pos);
+        }
         
          moves.sort((a,
         b)=>moveOrder(pos,
@@ -158,7 +174,7 @@
         
          for (const m of moves)
         {
-            
+              searchStats.visitedMoves++;
               const child=new ChessCore.Chess(pos.fen());
             child.make(m);
             
@@ -172,7 +188,11 @@
             
               if (score>alpha)alpha=score;
             
-              if (alpha>=beta)break;
+              if (alpha>=beta)
+            {
+                searchStats.cutoffs++;
+                break;
+            }
             
         }
         
@@ -193,9 +213,21 @@
         
             resetSearchNodes()
         {
-            
-                    searchNodes = 0;
-            
+            searchNodes = 0;
+            searchStats =
+            {
+                nodes:0,
+                evaluated:0,
+                generatedMoves:0,
+                visitedMoves:0,
+                cutoffs:0,
+                maxPly:0
+            };
+        },
+
+        getSearchStats()
+        {
+            return {...searchStats};
         }
         
     }
