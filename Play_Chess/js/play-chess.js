@@ -519,7 +519,8 @@
             "Cięcia Alpha-Beta: "+report.cutoffs,
             "Pominięte ruchy: "+report.prunedMoves,
             "Ruch wybrany: "+report.move,
-            "Ruchy w książce: "+report.bookChoices
+            "Ruchy w książce: "+report.bookChoices,
+            "Ocena pozycji: "+(report.positionEvaluation||"—")+" (białe + / czarne −)"
         ];
         for (const row of rows)
         {
@@ -995,6 +996,16 @@
         g.make(chosen);
         moveList.push(san);
         positionHistory.push(positionKey());
+
+        // Ocena końcowej pozycji zawsze z perspektywy białych.
+        const rawEvaluation=ChessEngine.evaluatePosition(g);
+        const whiteEvaluation=g.turn==="w"
+            ? rawEvaluation
+            : -rawEvaluation;
+        const evaluationText=(whiteEvaluation>=0?"+":"")
+            +(whiteEvaluation/100).toFixed(2);
+        lastSearchReport.positionEvaluation=evaluationText;
+
         busy=false;
         draw();
         
@@ -1175,11 +1186,6 @@
         $("new").click();
     }
 ;
-    $("opponentRow").hidden = true;
-    $("opponent").disabled = true;
-    $("opponent").value = "2";
-    opponentIndex = 2;
-
     updateOpponent();
     renderAlphaBeta();
     draw();
