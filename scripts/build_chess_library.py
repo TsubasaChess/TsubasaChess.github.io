@@ -102,6 +102,10 @@ def main():
 
     white_book = defaultdict(lambda: defaultdict(set))
     black_book = defaultdict(lambda: defaultdict(set))
+    white_late_games = defaultdict(set)
+    black_late_games = defaultdict(set)
+    white_early_positions = set()
+    black_early_positions = set()
 
     source_counts = Counter()
     user_games_white = 0
@@ -208,23 +212,31 @@ def main():
                         continue
 
                     fen_key = " ".join(position.split()[:2])
+                    fullmove = int(position.split()[5])
                     target_book[fen_key][move].add(game_key)
 
-    # Po 10. pełnym ruchu pomijamy pozycje występujące tylko w jednej partii.
-    # Zliczamy różne partie, a nie powtórzenia tej samej pozycji w jednej partii.
-    for target_book in (white_book, black_book):
-        for fen_key in list(target_book):
-            fullmove = int(fen_key.split()[5])
+                    if user_color == "w":
+                        if fullmove < 11:
+                            white_early_positions.add(fen_key)
+                        else:
+                            white_late_games[fen_key].add(game_key)
+                    else:
+                        if fullmove < 11:
+                            black_early_positions.add(fen_key)
+                        else:
+                            black_late_games[fen_key].add(game_key)
 
-            if fullmove < 11:
+    # Po 10. pełnym ruchu pomijamy pozycje występujące tylko w jednej partii.
+    # Jeżeli pozycja pojawiła się wcześniej, pozostaje w książce.
+    for target_book, late_games, early_positions in (
+        (white_book, white_late_games, white_early_positions),
+        (black_book, black_late_games, black_early_positions)
+    ):
+        for fen_key in list(target_book):
+            if fen_key in early_positions:
                 continue
 
-            distinct_games = set()
-
-            for games in target_book[fen_key].values():
-                distinct_games.update(games)
-
-            if len(distinct_games) < 2:
+            if len(late_games.get(fen_key, set())) < 2:
                 del target_book[fen_key]
 
     save_json(
