@@ -73,14 +73,12 @@
             }
         }
         if (n)n.textContent=o[1];
-        if (sub)sub.textContent=opponentIndex===2?"Your opening style · first 7 moves":['Expert',
-        'Expert',
-        'Expert',
-        'Advanced',
-        'Intermediate',
-        'Intermediate',
-        'Beginner',
-        'Beginner'][opponentIndex];
+        if (sub)
+        {
+            sub.textContent = opponentIndex === 2
+                ? "Your opening style · first 7 moves"
+                : $("difficulty").selectedOptions[0].textContent;
+        }
         updateClockDisplay();
     }
     
@@ -1011,6 +1009,7 @@
 
     $("difficulty").onchange = () =>
     {
+        updateOpponent();
         $("new").click();
     };
     $("playerSide").onchange=()=>
