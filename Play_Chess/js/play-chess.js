@@ -810,16 +810,14 @@
         return choices.find(entry=>(pick-=entry.count)<=0)||choices[0];
     }
 
-    async function searchBestMove(moves,maxDepth,timeLimit=9000)
+    async function searchBestMove(moves,maxDepth,timeLimit=9000,exactRootScores=false)
     {
         const started=Date.now();
         const deadline=started+timeLimit;
-        const ordered=[...moves].sort((a,b)=>
-            ChessEngine.moveOrder(g,b)-ChessEngine.moveOrder(g,a));
-
         let completed=null;
         const depthTimes=[];
         let interrupted=false;
+        let preferredMove=null;
 
         for (let depth=1;depth<=maxDepth;depth++)
         {
@@ -832,10 +830,24 @@
             ChessEngine.resetSearchNodes();
             let chosen=moves[0];
             let best=-Infinity;
+            let alpha=-Infinity;
             let rootVisited=0;
             const scores={};
             let iterationComplete=true;
             const iterationStarted=Date.now();
+            const ordered=[...moves].sort((a,b)=>
+            {
+                const aUci=moveUci(a);
+                const bUci=moveUci(b);
+
+                if (preferredMove)
+                {
+                    if (aUci===preferredMove)return -1;
+                    if (bUci===preferredMove)return 1;
+                }
+
+                return ChessEngine.moveOrder(g,b)-ChessEngine.moveOrder(g,a);
+            });
 
             try
             {
@@ -847,13 +859,14 @@
                         break;
                     }
 
-                    const child=new C(g.fen());
+                    const child=g.clone();
                     child.make(move);
+                    const windowBeta=exactRootScores?Infinity:-alpha;
                     const score=-await ChessEngine.search(
                         child,
                         depth-1,
                         -Infinity,
-                        Infinity,
+                        windowBeta,
                         1,
                         deadline
                     );
@@ -866,6 +879,8 @@
                         best=score;
                         chosen=move;
                     }
+
+                    if (score>alpha)alpha=score;
                     if (best>=ChessEngine.mateScore-2)break;
                 }
             }
@@ -896,6 +911,8 @@
                 time:Date.now()-started
             };
 
+            preferredMove=moveUci(chosen);
+
             if (foundForcedMate)break;
         }
 
@@ -912,7 +929,8 @@
                     generatedMoves:0,
                     visitedMoves:0,
                     cutoffs:0,
-                    maxPly:0
+                    maxPly:0,
+                    prunedMoves:0
                 },
                 depth:0,
                 time:Date.now()-started
@@ -968,7 +986,7 @@
         }
          else if (bookChoices.length)
         {
-            const search=await searchBestMove(ms,depth);
+            const search=await searchBestMove(ms,depth,9000,bookChoices.length>0);
             if (clockStopped)return;
 
             const acceptable=bookChoices.filter(entry=>
@@ -990,7 +1008,7 @@
                     evaluated:search.stats.evaluated,
                     visitedMoves:search.stats.visitedMoves,
                     cutoffs:search.stats.cutoffs,
-                    prunedMoves:Math.max(0,search.stats.generatedMoves-search.stats.visitedMoves),
+                    prunedMoves:search.stats.prunedMoves,
                     move:entry.uci,bookChoices:acceptable.length
                 };
             }
@@ -1003,7 +1021,7 @@
                     evaluated:search.stats.evaluated,
                     visitedMoves:search.stats.visitedMoves,
                     cutoffs:search.stats.cutoffs,
-                    prunedMoves:Math.max(0,search.stats.generatedMoves-search.stats.visitedMoves),
+                    prunedMoves:search.stats.prunedMoves,
                     move:moveUci(chosen),bookChoices:bookChoices.length
                 };
             }
@@ -1019,7 +1037,7 @@
                 evaluated:search.stats.evaluated,
                 visitedMoves:search.stats.visitedMoves,
                 cutoffs:search.stats.cutoffs,
-                prunedMoves:Math.max(0,search.stats.generatedMoves-search.stats.visitedMoves),
+                prunedMoves:search.stats.prunedMoves,
                 move:moveUci(chosen),bookChoices:0
             };
         }
