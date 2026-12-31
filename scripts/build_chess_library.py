@@ -13,7 +13,7 @@ import chess.pgn
 ZIP_PATH = "chess-library/All_Games.zip"
 OUT_DIR = "chess-library"
 USER_PATTERNS = ("szymanski", "tsubasa", "oozoratsubasa")
-MAX_PLIES = 14
+MAX_PLIES = None  # None oznacza wszystkie półruchy partii
 
 
 def norm(value):
