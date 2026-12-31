@@ -869,13 +869,14 @@
         {
             const child=g.clone();
             child.make(moves[0]);
+            const forcedMoveScore=-ChessEngine.evaluatePosition(child);
 
             return {
                 chosen:moves[0],
-                score:-ChessEngine.evaluatePosition(child),
+                score:forcedMoveScore,
                 scores:
                 {
-                    [moveUci(moves[0])]:-ChessEngine.evaluatePosition(child)
+                    [moveUci(moves[0])]:forcedMoveScore
                 },
                 stats:
                 {
@@ -1136,6 +1137,11 @@
                 move:moveUci(chosen),bookChoices:0
             };
         }
+         if (ms.length===1)
+        {
+            report.source="Ruch wymuszony — jedyny legalny";
+        }
+
          if (mateThreatDetected)
         {
             report.mateThreatAvoided=true;
