@@ -16,8 +16,9 @@
         {
             w:0,
             b:0
-        }
-;
+        };
+        const remainingPieces=pos.b.filter(piece=>piece&&piece.c!=="k"&&piece.c!=="p").length;
+        const endgame=remainingPieces<=cfg.endgamePieceCountMax;
         
          for (let i=0;
         i<64;
@@ -70,12 +71,6 @@
             
               else if (p.c==="k")
             {
-                const remainingPieces = pos.b.filter(piece =>
-                    piece
-                    && piece.c !== "k"
-                    && piece.c !== "p"
-                ).length;
-                const endgame = remainingPieces <= cfg.endgamePieceCountMax;
                 bonus = endgame
                     ? center * cfg.kingEndgameCenter
                     : center * cfg.kingMiddlegameCenter;
@@ -139,7 +134,8 @@
         generatedMoves:0,
         visitedMoves:0,
         cutoffs:0,
-        maxPly:0
+        maxPly:0,
+        prunedMoves:0
     };
 
     const SEARCH_TIMEOUT = Object.freeze({});
@@ -175,11 +171,12 @@
          moves.sort((a,b)=>moveOrder(pos,b)-moveOrder(pos,a));
          let best=-Infinity;
 
-         for (const m of moves)
+         for (let moveIndex=0;moveIndex<moves.length;moveIndex++)
          {
+             const m=moves[moveIndex];
              if (Date.now()>=deadline)throw SEARCH_TIMEOUT;
              searchStats.visitedMoves++;
-             const child=new ChessCore.Chess(pos.fen());
+             const child=pos.clone();
              child.make(m);
 
              const score=-await search(
@@ -196,6 +193,7 @@
              if (alpha>=beta)
              {
                  searchStats.cutoffs++;
+                 searchStats.prunedMoves+=moves.length-moveIndex-1;
                  break;
              }
          }
@@ -226,7 +224,8 @@
                 generatedMoves:0,
                 visitedMoves:0,
                 cutoffs:0,
-                maxPly:0
+                maxPly:0,
+                prunedMoves:0
             };
         },
 
