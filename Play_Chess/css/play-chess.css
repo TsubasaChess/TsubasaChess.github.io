@@ -636,3 +636,44 @@ h1 {
     }
 
 }
+
+
+/* Pole nazwy gracza i ustawienia przeciwnika */
+.player-name-controls {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    width:65%;
+}
+.player-name-controls input {
+    min-width:0;
+    width:100%;
+    background:#26374c;
+    color:var(--text);
+    border:1px solid #53647a;
+    border-radius:8px;
+    padding:9px 10px;
+}
+.player-name-controls button {
+    white-space:nowrap;
+    padding:9px 10px;
+}
+.setting-row[hidden] {
+    display:none;
+}
+.game-over-dialog h2 {
+    line-height:1.35;
+}
+.game-result {
+    color:var(--muted);
+    margin:0 0 20px;
+    font-size:16px;
+}
+.game-over-dialog button {
+    min-width:130px;
+}
+@media(max-width:700px) {
+    .player-name-controls {
+        width:68%;
+    }
+}
