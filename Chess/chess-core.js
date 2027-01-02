@@ -482,18 +482,48 @@
 
             if (piece.c === "r")
             {
-                if (m.from === 0) this.cast = this.cast.replace("Q", "");
-                if (m.from === 7) this.cast = this.cast.replace("K", "");
-                if (m.from === 56) this.cast = this.cast.replace("q", "");
-                if (m.from === 63) this.cast = this.cast.replace("k", "");
+                if (m.from === 0)
+                {
+                    this.cast = this.cast.replace("Q", "");
+                }
+
+                if (m.from === 7)
+                {
+                    this.cast = this.cast.replace("K", "");
+                }
+
+                if (m.from === 56)
+                {
+                    this.cast = this.cast.replace("q", "");
+                }
+
+                if (m.from === 63)
+                {
+                    this.cast = this.cast.replace("k", "");
+                }
             }
 
             if (captured?.c === "r")
             {
-                if (m.to === 0) this.cast = this.cast.replace("Q", "");
-                if (m.to === 7) this.cast = this.cast.replace("K", "");
-                if (m.to === 56) this.cast = this.cast.replace("q", "");
-                if (m.to === 63) this.cast = this.cast.replace("k", "");
+                if (m.to === 0)
+                {
+                    this.cast = this.cast.replace("Q", "");
+                }
+
+                if (m.to === 7)
+                {
+                    this.cast = this.cast.replace("K", "");
+                }
+
+                if (m.to === 56)
+                {
+                    this.cast = this.cast.replace("q", "");
+                }
+
+                if (m.to === 63)
+                {
+                    this.cast = this.cast.replace("k", "");
+                }
             }
 
             this.ep = piece.c === "p" && Math.abs(m.to - m.from) === 16
@@ -737,8 +767,7 @@
             positions.push(game.fen());
         }
 
-        return
-        {
+        return {
             headers,
             sans,
             positions,
